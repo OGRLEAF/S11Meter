@@ -8,6 +8,7 @@
 ../App/Src/cmd.c:119:5:cmd_invoke	32	static
 ../App/Src/cmd.c:133:4:cmd_dma_write_wait	8	static
 ../App/Src/cmd.c:148:6:cmd_direct_write	16	static
-../App/Src/cmd.c:157:6:cmd_open_raw_write	4	static
-../App/Src/cmd.c:162:5:_cmd_main	16	static
-../App/Src/cmd.c:167:5:cmd_loop	4	static
+../App/Src/cmd.c:157:6:cmd_binary_transmit	16	static
+../App/Src/cmd.c:163:6:cmd_open_raw_write	4	static
+../App/Src/cmd.c:168:5:_cmd_main	16	static
+../App/Src/cmd.c:173:5:cmd_loop	4	static

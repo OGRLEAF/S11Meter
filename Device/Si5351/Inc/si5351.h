@@ -52,17 +52,25 @@ typedef struct clk_link_structure {
 	u8 pllx;
 	u8 drv;
 	u32 freq;
+	u8 msnx;
+	u8 regs[16];
 } ClkLink;
 
 
 void Si5351_Init(void);
+void Si5351_InitClk(ClkLink *link);
 void Si5351_EnableClk(ClkLink link);
+void Si5351_PowerDownClk(ClkLink *link);
+void Si5351_PowerUpClk(ClkLink *link);
 u8 Si5351_Test(void);
 u8 Si5351_StartWrite(void);
 u8 Si5351_WriteReg(u8 RegAddr, u8 byte);
 u8 Si5351_ReadReg(u8 RegAddr);
 void Si5351_AutoConfig(void);
 void Si5351_SetFrequency(u32 f);
-void Si5351_ConfigClkLink(ClkLink link);
+void Si5351_ConfigClkLink(ClkLink *link);
 void Si5351_CalcRegisters(u32 fout, u8 *regs);
+
+void Si5351_SetClkConfig(ClkLink * link);
+void Si5351_ApplyClkConfig(ClkLink* link);
 

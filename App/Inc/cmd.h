@@ -41,3 +41,4 @@ int cmd_invoke(char *cmd, int argc, char **args);
 int cmd_register(const char * name, const char * format, cmd_callback callback);
 u8 cmd_dma_write_wait(void);
 void cmd_direct_write(u8 * buf, u16 size);
+void cmd_binary_transmit(u8 *buf, u16 size);

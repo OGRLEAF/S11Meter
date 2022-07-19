@@ -14,17 +14,40 @@ void Si5351_Init(void)
 	Si5351_WriteReg(183, 0x12); // config load C
 }
 
+void Si5351_InitClk(ClkLink *link)
+{
+	u8 msx = link->clkx<<3;
+	Si5351_WriteReg(msx + 42, 0x00);
+	Si5351_WriteReg(msx + 43, 0x01);
+	Si5351_WriteReg(msx + 47, 0x00);
+	Si5351_WriteReg(msx + 48, 0x00);
+	Si5351_WriteReg(msx + 49, 0x00);
+}
+
 void Si5351_EnableClk(ClkLink link)
 {
 	// Power up clkx
 	u8 output_ctrl = Si5351_ReadReg(SI5351_REG_OUTPUT_CONTROL);
 	output_ctrl = output_ctrl & (~(0x01<<link.clkx));
-	printf("output ctrl %x\r\n", output_ctrl);
-
 	u8 clkx_ctrl = (link.pllx<<5) | 0x40 | link.drv | 0b1100;
-	printf("clkx_ctrl %x\r\n", clkx_ctrl);
 	Si5351_WriteReg(SI5351_REG_CLK0_CTRL + link.clkx, clkx_ctrl);
 	Si5351_WriteReg(SI5351_REG_OUTPUT_CONTROL, output_ctrl);
+}
+
+void Si5351_PowerUpClk(ClkLink *link)
+{
+	u8 clkx_reg = SI5351_REG_CLK0_CTRL + link->clkx;
+	u8 clkx_ctrl = Si5351_ReadReg(clkx_reg);
+	clkx_ctrl = clkx_ctrl & 0b01111111;
+	Si5351_WriteReg(clkx_reg, clkx_ctrl);
+}
+
+void Si5351_PowerDownClk(ClkLink *link)
+{
+	u8 clkx_reg = SI5351_REG_CLK0_CTRL + link->clkx;
+	u8 clkx_ctrl = Si5351_ReadReg(clkx_reg);
+	clkx_ctrl = clkx_ctrl | 0b10000000;
+	Si5351_WriteReg(clkx_reg, clkx_ctrl);
 }
 
 u8 Si5351_Test(void)
@@ -63,6 +86,7 @@ u8 Si5351_Read(void)
 	return IIC_Read_Byte(0);
 }
 
+
 u8 Si5351_WriteReg(u8 RegAddr, u8 byte)
 {
 	u8 ret;
@@ -72,6 +96,18 @@ u8 Si5351_WriteReg(u8 RegAddr, u8 byte)
 	if(ret==1) return SI5351_ERR_TNOACK<<4 | 0x02;
 	ret = Si5351_Send(byte);
 	if(ret==1) return SI5351_ERR_TNOACK<<4 | 0x03;
+	IIC_Stop();
+	return SI5351_OK;
+}
+
+u8 Si5351_WriteRegBurst(u8 startRegAddr, u8 *data, u8 size)
+{
+	u8 ret = Si5351_StartWrite();
+	Si5351_Send(startRegAddr);
+	for(u8 i=0;i<size;i++)
+	{
+		ret = Si5351_Send(data[i]);
+	}
 	IIC_Stop();
 	return SI5351_OK;
 }
@@ -129,31 +165,30 @@ void Si5351_SetFrequency(u32 freq)
 	Si5351_WriteReg(177, 0x20); // PLLA RST
 }
 
-void Si5351_ConfigClkLink(ClkLink link)
+void Si5351_ConfigClkLink(ClkLink *link)
 {
-	u8 regs[16];
-//	printf("Set up frequency: %ldHz\r\n", link.freq);
-	Si5351_CalcRegisters(link.freq, regs);
-	// LOAD PLLA Feedback Multisynth
-	u8 msnx = link.pllx<<3;
-//	printf("MSNX: %d\r\n", 26 + msnx);
-	for(int i=0;i<8;i++)	// Confiure MSNP3~MSNP1
-	{
-		Si5351_WriteReg(26 +i +(msnx) , regs[i]);
-	}
-	u8 msx = link.clkx<<3;
-	Si5351_WriteReg(msx + 42, 0x00);
-	Si5351_WriteReg(msx + 43, 0x01);
-	Si5351_WriteReg(msx + 47, 0x00);
-	Si5351_WriteReg(msx + 48, 0x00);
-	Si5351_WriteReg(msx + 49, 0x00);
-	for(int i=10;i<13;i++)	// Configure MSx_P1i
-	{
-		Si5351_WriteReg(34 +i + msx , regs[i]);
-	}
-//	delay_ms(5);
-	Si5351_WriteReg(SI5351_REG_PLL_RST, _SI5351_GET_PLL_RST(link.pllx)); // PLLA RST
+	Si5351_SetClkConfig(link);
+	Si5351_ApplyClkConfig(link);
 }
+
+void Si5351_SetClkConfig(ClkLink * link)
+{
+	Si5351_CalcRegisters(link->freq, link->regs);
+	// LOAD PLLA Feedback Multisynth
+	link->msnx = link->pllx<<3;
+}
+
+void Si5351_ApplyClkConfig(ClkLink* link)
+{
+	u8 * regs = link->regs;
+	u8 msnx = link->msnx;
+	u8 msx = link->clkx<<3;
+	//delay_us(650);
+	Si5351_WriteRegBurst(44 + msx, regs + 10, 3);
+	Si5351_WriteRegBurst(26 + msnx, regs  + 0, 8);
+	Si5351_WriteReg(SI5351_REG_PLL_RST, _SI5351_GET_PLL_RST(link->pllx)); // PLLA RST
+}
+
 /**
  * Calculate registers by frequency value
  * Credit: https://www.rfzero.net/tutorials/si5351a/

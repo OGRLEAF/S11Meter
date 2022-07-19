@@ -154,6 +154,12 @@ void cmd_direct_write(u8 * buf, u16 size)
 	}
 }
 
+void cmd_binary_transmit(u8 *buf, u16 size)
+{
+	HAL_UART_Transmit(cmd_uart, buf, size, 1000);
+}
+
+
 void cmd_open_raw_write(void)
 {
 

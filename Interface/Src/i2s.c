@@ -12,8 +12,8 @@ extern UART_HandleTypeDef huart1;
 extern DMA_HandleTypeDef hdma_usart1_tx;
 I2S_HandleTypeDef hi2s2;
 DMA_HandleTypeDef hdma_spi2_rx;
-//u16 i2s_data_l[SIZE +SIZE];
-//u16 *i2s_data_r = i2s_data_l + SIZE;
+u8 dma_rx = 0;
+u32 _data_buf[I2S_DMA_MAX_FRAME_LENGTH];
 
 int I2S_Main(int argc, char ** args);
 
@@ -44,41 +44,49 @@ int I2S_Main(int argc, char ** args){
 	return 0;
 }
 
-#define TEST_LENGTH 16
+
+#ifdef ENABLE_TEST
+#define TEST_LENGTH 256
 #define TEST_DATA_LENGTH TEST_LENGTH<<1U
 int dr_buffer[TEST_LENGTH<<1U];
-u16 sr_buffer[TEST_LENGTH];
-u8 dma_rx = 0;
-void I2S_Reveive_test(void)
-{
-//	printf("\r\n");
-//	u32 * dr_dma_buf = (u32 * ) (dr_buffer );
-//	dma_rx = 0;
-//	I2S_Wait_Left_Start();
-//	HAL_I2S_Receive_DMA(&hi2s2, dr_buffer, TEST_LENGTH);
-//	while(dma_rx==0){}
-//	LED_ON;
-	printf("Size : int%d int32_t%d, float%d, double%d\r\n", sizeof(int), sizeof(int32_t), sizeof(float), sizeof(double));
-	int *dr_ref = dr_buffer;
-	int *dr_res = dr_ref + TEST_LENGTH;
+int dr_left[TEST_LENGTH];
+int dr_right[TEST_LENGTH];
+u8 test_flag = 0;
+void I2S_Receive_test(void){
+	printf("Follow dma test\r\n");
+	I2S_DFRAME df;
+	int len=0, i=0;
 	I2S_Commit_DMA_Receive(TEST_LENGTH);
-	I2S_Retrieve_DMA_Receive(dr_ref, dr_res, TEST_LENGTH);
-	for(int i=0;i<TEST_LENGTH;i++)
+	while(I2S_Retrieve_next(&df)){
+		dr_buffer[i<<1] = df.left;
+		dr_buffer[(i<<1) + 1] = df.right;
+		i++;
+		len++;
+	}
+	for(int i=0;i<len;i++)
 	{
-		printf("%d %d; ", dr_ref[i], dr_res[i]);
+		printf("%d %d; ", dr_buffer[i<<1], dr_buffer[(i<<1)+1]);
 	}
 	printf("\r\n");
-}
+	printf("length: %d\r\n", len);
+};
+#else
+void I2S_Receive_test(void){}
+#endif
 
-u32 _data_buf[I2S_DMA_MAX_FRAME_LENGTH];
+
 u16* I2S_Commit_DMA_Receive(u16 length)
 {
 	u16 frame_num = length << 1;
 	dma_rx = 0;
 	u16 * data_buf = (u16 *)_data_buf;
+	__disable_irq();
 	I2S_Wait_Left_Start();
-	HAL_I2S_Receive_DMA(&hi2s2, data_buf, frame_num);
-	LED_ON;
+	//I2S_Wait_Trigger(0);
+	//HAL_I2S_Receive_DMA(&hi2s2, data_buf, frame_num);
+	I2S_DMA_Enable_On_Trig(&hi2s2, data_buf, frame_num<<1);
+	I2S_Retrieve_next_init(length);
+	__enable_irq();
 	return data_buf;
 }
 
@@ -92,36 +100,52 @@ void I2S_Retrieve_DMA_Receive(int * ref, int * res, u16 length)
 		res[i] = ((int) (pData[2]<<16 | pData[3]>>16))>>8;
 		pData += 4;
 	}
-	LED_OFF;
 }
 
 int i2s_next_i = 0;
-int i2s_next_length = 0;
+int i2s_next_remain = 0;
+u32 *i2s_next_p;
 void I2S_Retrieve_next_init(int length)
 {
 	i2s_next_i = 0;
-	i2s_next_length = length;
+	i2s_next_remain = length * 4;
+	i2s_next_p = (u32 *) hi2s2.pRxBuffPtr;
 }
 
-I2S_DFRAME I2S_Retrieve_next(I2S_DFRAME *ret)
+u8 I2S_Retrieve_next(I2S_DFRAME *ret)
 {
-    int i = i2s_next_i;
-    u16 * pData = hi2s2.pRxBuffPtr;
-    Begin();
-    while(1){
-    	ret->left = ((int) (pData[i]<<16 | pData[i+1]>>16))>>8;
-    	ret->right = ((int) (pData[i+2]<<16 | pData[i + 3]>>16))>>8;
-    	i2s_next_i+=4;
-        Yield(ret);
-    }
-    End();
+	u16 * pData = (u16 *) i2s_next_p;
+    if(i2s_next_remain==0) return 0;
+    i2s_next_remain -= 4;
+	while(__HAL_DMA_GET_COUNTER(&hdma_spi2_rx)>i2s_next_remain){
+	}
+	ret->left = ((int) (pData[0]<<16 | pData[1]>>16))>>8;
+	ret->right = ((int) (pData[2]<<16 | pData[3]>>16))>>8;
+	//i2s_next_p+=4;
+	i2s_next_p+=2;
+	return 1;
 }
 
+void I2S_Retrieve_from_trig(void)
+{
+	I2S_DFRAME df;
+	int old = -1;
+	I2S_Retrieve_next(&df);
+	old = df.right;
+	while(1){
+		I2S_Retrieve_next(&df);
+		if(df.right<0 && old>0){
+			break;
+		}
+		old = df.right;
+	}
+}
 
 void HAL_I2S_RxCpltCallback(I2S_HandleTypeDef *hi2s)
 {
 	dma_rx = 1;
 }
+
 
 void I2S_Receive(I2S_FRAME *i2s_data_l, I2S_FRAME *i2s_data_r, u16 size)
 {
@@ -197,20 +221,22 @@ void I2S_Receive_f64(double *i2s_data_l, double *i2s_data_r, u16 size)
 {
 	hi2s2.RxXferCount = size*2;
 	hi2s2.RxXferSize = size*2;
-	int temp = 0, temp_old = 0;
+	int temp = 0;
 	u16 idx_l=0, idx_r = 0;
 	u8 ch;
 	__disable_irq();
-	while(1){
-		I2S_Read_Once_32b(&ch, &temp);
-		if(ch)
-		{
-			if(temp_old<0 && temp>0){
-				break;
-			}
-			temp_old = temp;
-		}
-	}
+	I2S_Wait_Trigger(0);
+//	int temp_old = 0;
+//	while(1){
+//		I2S_Read_Once_32b(&ch, &temp);
+//		//temp = temp>>8;
+//		if(ch){
+//			if(temp_old<0 && temp>0){
+//				break;
+//			}
+//			temp_old = temp;
+//		}
+//	}
 	while(hi2s2.RxXferCount > 0U){
 		I2S_Read_Once_32b(&ch, &temp);
 		if(ch)
@@ -244,6 +270,23 @@ void I2S_Wait_Left_Start(void)
 	dr_temp = dr_temp;
 }
 
+inline void I2S_Wait_Trigger(int threshold)
+{
+	u8 ch;
+	int temp = 0;
+	int temp_old = 0;
+	while(1){
+		I2S_Read_Once_32b(&ch, &temp);
+		//temp = temp>>8;
+		if(ch){
+			if(temp_old<threshold && temp>threshold){
+				break;
+			}
+			temp_old = temp;
+		}
+	}
+}
+
 u8 I2S_Read_Once_32b(u8 *ch, int *ret)
 {
 	u32 temp_high, temp_low;
@@ -267,6 +310,30 @@ u8 I2S_Read_Once_32b(u8 *ch, int *ret)
 	return 1;
 
 }
+
+void I2S_DMA_Enable_On_Trig(I2S_HandleTypeDef *hi2s, uint16_t *pData, uint16_t Size)
+{
+	DMA_HandleTypeDef *hdma = hi2s->hdmarx;
+	hi2s->pRxBuffPtr = pData;
+    hi2s->RxXferSize = Size;
+    hi2s->RxXferCount = Size;
+
+	__HAL_DMA_DISABLE(hdma);
+	hdma->DmaBaseAddress->IFCR = (DMA_ISR_GIF1 << hdma->ChannelIndex);
+	hdma->Instance->CPAR = (uint32_t) &(hi2s->Instance->DR);
+	hdma->Instance->CMAR = (uint32_t) pData;
+	hdma->Instance->CNDTR = Size;
+	I2S_Wait_Trigger(0);
+	__HAL_DMA_ENABLE(hdma);
+
+  /* Check if the I2S Rx request is already enabled */
+  if (HAL_IS_BIT_CLR(hi2s->Instance->CR2, SPI_CR2_RXDMAEN))
+  {
+	/* Enable Rx DMA Request */
+	SET_BIT(hi2s->Instance->CR2, SPI_CR2_RXDMAEN);
+  }
+}
+
 
 //u8 I2S_Read_Once_32b_bad(u8 *ch, int *ret)
 //{
@@ -385,6 +452,7 @@ void HAL_I2S_MspDeInit(I2S_HandleTypeDef* hi2s)
   }
 
 }
+
 
 
 /*
