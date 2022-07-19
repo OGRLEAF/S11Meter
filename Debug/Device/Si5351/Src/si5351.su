@@ -1,0 +1,13 @@
+../Device/Si5351/Src/si5351.c:5:6:Si5351_Init	16	static
+../Device/Si5351/Src/si5351.c:17:6:Si5351_EnableClk	24	static
+../Device/Si5351/Src/si5351.c:30:4:Si5351_Test	16	static
+../Device/Si5351/Src/si5351.c:39:4:Si5351_StartWrite	8	static
+../Device/Si5351/Src/si5351.c:46:4:Si5351_StartRead	8	static
+../Device/Si5351/Src/si5351.c:55:4:Si5351_Send	16	static
+../Device/Si5351/Src/si5351.c:61:4:Si5351_Read	8	static
+../Device/Si5351/Src/si5351.c:66:4:Si5351_WriteReg	24	static
+../Device/Si5351/Src/si5351.c:79:4:Si5351_ReadReg	24	static
+../Device/Si5351/Src/si5351.c:97:6:Si5351_AutoConfig	24	static
+../Device/Si5351/Src/si5351.c:113:6:Si5351_SetFrequency	40	static
+../Device/Si5351/Src/si5351.c:132:6:Si5351_ConfigClkLink	48	static
+../Device/Si5351/Src/si5351.c:161:6:Si5351_CalcRegisters	104	static

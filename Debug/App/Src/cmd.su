@@ -1,0 +1,13 @@
+../App/Src/cmd.c:16:6:cmd_init	16	static
+../App/Src/cmd.c:24:6:cmd_enable_dma_write	16	static
+../App/Src/cmd.c:31:11:receive_cmd	16	static
+../App/Src/cmd.c:45:6:receive_cmd_dma	16	static
+../App/Src/cmd.c:56:6:receive_cmd_dma_callback	144	static
+../App/Src/cmd.c:93:5:cmd_register	32	static
+../App/Src/cmd.c:105:5:cmd_get_matched	24	static
+../App/Src/cmd.c:119:5:cmd_invoke	32	static
+../App/Src/cmd.c:133:4:cmd_dma_write_wait	8	static
+../App/Src/cmd.c:148:6:cmd_direct_write	16	static
+../App/Src/cmd.c:157:6:cmd_open_raw_write	4	static
+../App/Src/cmd.c:162:5:_cmd_main	16	static
+../App/Src/cmd.c:167:5:cmd_loop	4	static
