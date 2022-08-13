@@ -28,7 +28,9 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
  J:/NanoVNA/NanoVNA/Device/LED/Inc/led.h \
  J:/NanoVNA/NanoVNA/App/Inc/meter.h \
  J:/NanoVNA/NanoVNA/Device/Si5351/Inc/si5351.h ../Interface/Inc/iic.h \
- ../Interface/Inc/i2s.h J:/NanoVNA/NanoVNA/App/Inc/cmd.h
+ ../Interface/Inc/i2s.h J:/NanoVNA/NanoVNA/App/Inc/cmd.h \
+ J:/NanoVNA/NanoVNA/App/Inc/ui.h \
+ J:/NanoVNA/NanoVNA/Device/UART_DISPLAY/Inc/uart_display.h
 ../Core/Inc/main.h:
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h:
 ../Core/Inc/stm32f1xx_hal_conf.h:
@@ -64,3 +66,5 @@ J:/NanoVNA/NanoVNA/Device/Si5351/Inc/si5351.h:
 ../Interface/Inc/iic.h:
 ../Interface/Inc/i2s.h:
 J:/NanoVNA/NanoVNA/App/Inc/cmd.h:
+J:/NanoVNA/NanoVNA/App/Inc/ui.h:
+J:/NanoVNA/NanoVNA/Device/UART_DISPLAY/Inc/uart_display.h:

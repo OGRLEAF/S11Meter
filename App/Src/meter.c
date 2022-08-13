@@ -5,6 +5,8 @@
 #include "arm_math.h"
 #include "led.h"
 
+extern ComplexData calibrate_value[];
+
 ClkLink link0;
 ClkLink link1;
 SweepSetting sweep_setting;
@@ -12,6 +14,7 @@ u32 meter_frequence = 0;
 //I2S_FRAME  meter_buf[METER_RESULT_BUF_SIZE * 4];
 //I2S_FRAME * meter_result_ref = meter_buf + 0;
 //I2S_FRAME * meter_result_res = meter_buf + METER_RESULT_BUF_SIZE*2;
+
 u32 meter_IF = METER_STARTUP_IF;
 float  Wn_r[METER_RESULT_BUF_SIZE];
 float  Wn_i[METER_RESULT_BUF_SIZE];
@@ -50,10 +53,11 @@ void meter_init(void)
 
 	sweep_setting.start = 1e6;
 	sweep_setting.step = 1e6;
-	sweep_setting.end = 10e6;
+	sweep_setting.end = 100e6;
 	meter_single_set_frequency(METER_STARTUP_FREQ);
 	meter_set_if(METER_STARTUP_IF);
 	cmd_register("meter", "format", meter_main);
+	printf("SampleData size=%d\r\n", sizeof(SampleData));
 	meter_clk_power_down();
 }
 
@@ -76,6 +80,14 @@ int meter_main(int argc, char **args)
 	{
 		meter_sweep_exp();
 		resolve = 1;
+	}
+	else if(strcmp(action, "sweep_display")==0) {
+		meter_sweep_display();
+		resolve = 1;
+	}
+	else if(strcmp(action, "calibrate")==0)
+	{
+
 	}
 	else if(strcmp(action, "test")==0)
 	{
@@ -133,18 +145,27 @@ int meter_sweep_set_sweep(u32 start, u32 step, u32 end)
 	return 0;
 }
 
-int meter_sweep_exp(void)
+int meter_calibrate(void)
+{
+	return 0;
+}
+
+
+int meter_sweep_general(sample_handler handler)
 {
 	u32 start = sweep_setting.start;
 	u32 step = sweep_setting.step;
 	u32 end = sweep_setting.end;
-	u8  ret_data[sizeof(u32) + sizeof(double)*4];
-	u32 *ret_data_freq = (u32 *) ret_data;
-	double * ret_data_num = (double *) (ret_data_freq + 1);
-	double * res_r = ret_data_num + 0;
-	double * res_i = ret_data_num + 1;
-	double * ref_r = ret_data_num + 2;
-	double * ref_i = ret_data_num + 3;
+	SampleData sample_data;
+	//u8  ret_data[sizeof(u32) + sizeof(double)*4];
+	u32 *ret_data_freq = &sample_data.freq; //(u32 *) ret_data;
+
+	//double * ret_data_num = sa,;//(double *) (ret_data_freq + 1);
+	double * res_r = &sample_data.reflect.real;//ret_data_num + 0;
+	double * res_i = &sample_data.reflect.imag;
+	double * ref_r = &sample_data.incidence.real;
+	double * ref_i = &sample_data.incidence.imag;
+
 	u32 length = (end - start)/step + 1;
 	meter_clk_power_up();
 	cmd_binary_transmit((u8 *) &length, 4);
@@ -156,19 +177,85 @@ int meter_sweep_exp(void)
 		delay_us(600); // wait for si5351 stable
 		I2S_Commit_DMA_Receive(sample_size);
 		if(sfreq>start) {
-			cmd_binary_transmit(ret_data, 36);
+			handler(&sample_data);
 		}
 		*freq = sfreq;
 		meter_prepare_freq(sfreq + step);
 		meter_sample(ref_r, ref_i, res_r, res_i);
 		meter_apply_freq();
 	}
+
 	delay_us(600);
 	I2S_Commit_DMA_Receive(sample_size);
 	meter_sample(ref_r, ref_i, res_r, res_i);
-	cmd_binary_transmit(ret_data, 36);
-	meter_clk_power_down();
+	handler(&sample_data);
+	meter_clk_power_down(); // disable si5351 clock output
 	return 1;
+}
+
+
+u8 meter_sweep_cmd_handler(SampleData * sample_data_p)
+{
+	cmd_binary_transmit((u8 *) sample_data_p, sizeof(SampleData));
+	return 1;
+}
+
+int meter_sweep_exp(void)
+{
+	return meter_sweep_general(meter_sweep_cmd_handler);
+}
+
+
+//u16 sweep_display_pos[200];
+//u16 sweep_display_y[100];
+extern Line global_line;
+int display_index = 0;
+u8 meter_sweep_display_handler(SampleData * sample_data_p)
+{
+	ComplexData temp;
+	ComplexData cali_value;
+
+	float index = sample_data_p->freq / 1.0e6;
+	ComplexData * v1 = calibrate_value + ((int) index);
+	ComplexData * v2 = v1 + 1;
+	float offset = index - ((int) index) ;
+	printf("index%f, offset=%f\r\n", index, offset);
+
+	cali_value.real = v1->real*(1-offset) + v2->real*offset;
+	cali_value.imag = v1->imag*(1-offset) + v2->imag*offset;
+	complex_div(&sample_data_p->reflect, &sample_data_p->incidence, &temp);
+	complex_mul(&temp, &cali_value, &temp);
+	printf("Value %lf %lfj\r\n", temp.real, temp.imag);
+
+	if(temp.real<-1) {
+		temp.real = -1;
+	}else if(temp.real>1) {
+		temp.real = 1;
+	}
+	if(temp.imag<-1) {
+		temp.imag = -1;
+	}else if(temp.imag>1) {
+		temp.imag = 1;
+	}
+
+	u16 pos_x = 0, pos_y = 0;
+	pos_x = temp.real * 220 + 220;
+	pos_y = temp.imag * 220 + 220;
+	printf("x=%d y=%d\r\n", pos_x, pos_y);
+	//sweep_display_x[display_index] = pos_x;
+	//sweep_display_y[display_index] = pos_y;
+	global_line.points[display_index].x = pos_x;
+	global_line.points[display_index].y = pos_y;
+	display_index += 1;
+	return 0;
+}
+
+int meter_sweep_display(void)
+{
+	display_index = 0;
+	meter_sweep_general(meter_sweep_display_handler);
+	UI_draw_global_line();
+	return 0;
 }
 
 int meter_single_exp(u32 freq)
@@ -204,17 +291,6 @@ int meter_sample(double *ref_r, double *ref_i, double *res_r, double *res_i)
 	}
 	return 1;
 }
-
-//int meter_raw(u32 freq)
-//{
-//	int recv_size = sample_size;
-//	I2S_FRAME * ref_buf = (I2S_FRAME *) meter_buf;
-//	I2S_FRAME * res_buf = ref_buf + recv_size;
-//	printf("[RX]\r\n[left: %d, right: %d]\r\n", recv_size, recv_size);
-//	I2S_Receive(res_buf, ref_buf, recv_size);
-//	cmd_direct_write((u8 *) ref_buf, recv_size*8);
-//	return 1;
-//}
 
 
 void meter_calc_diff_f32(float *ref, float *res, u16 size)
@@ -338,6 +414,32 @@ void meter_set_if(u32 freq)
 
 }
 
+/**
+ * result = c1 / c2;
+ */
+void complex_div(ComplexData *c1, ComplexData *c2, ComplexData *result)
+{
+	double a = c1->real;
+	double b = c1->imag;
+	double c = c2->real;
+	double d = c2->imag;
+	double magnitude = (c*c + d*d);
+	result->real = (a*c + b*d)/magnitude;
+	result->imag = (-a*d + b*c)/magnitude;
+}
+
+/**
+ * result = c1 * c2
+ */
+void complex_mul(ComplexData *c1, ComplexData *c2, ComplexData *result)
+{
+	double a = c1->real;
+	double b = c1->imag;
+	double c = c2->real;
+	double d = c2->imag;
+	result->real = a*c - b*d;
+	result->imag = c*b + a*d;
+}
 
 //int meter_sweep(void)
 //{

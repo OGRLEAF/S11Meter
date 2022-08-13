@@ -23,6 +23,9 @@
 #include "uart.h"
 #include "led.h"
 #include "meter.h"
+//#include "uart_display.h"
+
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 extern UART_HandleTypeDef huart1;
@@ -92,12 +95,15 @@ int main(void)
   LED_Init();
   LED_ON;
   USART1_UART_Init();
+
   /* USER CODE BEGIN 2 */
   delay_init(72);
   Set_UART_Redirection_Port(&huart1);
   cmd_init(&huart1);
   cmd_enable_dma_write(&hdma_usart1_tx);
   meter_init();
+  UI_Init();
+  UI_Test();
   LED_OFF;
   receive_cmd_dma();
   while(1){

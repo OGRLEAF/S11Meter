@@ -26,6 +26,7 @@ Core/Src \
 Core/Startup \
 Device/LED/Src \
 Device/Si5351/Src \
+Device/UART_DISPLAY/Src \
 Drivers/STM32F1xx_HAL_Driver/Src \
 Interface/Src \
 

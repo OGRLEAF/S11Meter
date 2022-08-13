@@ -18,7 +18,7 @@ void cmd_init(UART_HandleTypeDef * uart)
 	cmd_uart = uart;
 	useRxListener(receive_cmd_dma_callback);
 	cmd_register("NanoVNA", "format", _cmd_main);
-	cmd_register("\0", "format", _cmd_main);
+	//cmd_register("\0", "format", _cmd_main);
 }
 
 void cmd_enable_dma_write(DMA_HandleTypeDef * hdma_usart1_tx)
@@ -99,6 +99,7 @@ int cmd_register(const char * name, const char * format, cmd_callback callback)
 	cmd_list[i].id = i;
 	cmd_list[i].callback = callback;
 	cmd_id_gen ++;
+	printf("CMD add: %s\r\n", name);
 	return i;
 }
 
@@ -170,12 +171,3 @@ int _cmd_main(int argc, char **args)
 	return 0;
 }
 
-int cmd_loop(void) {
-    static int i;
-    Begin();
-    while(1){
-        Yield(i);
-        i++;
-    }
-    End();
-}

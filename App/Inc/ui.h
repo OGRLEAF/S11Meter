@@ -1,0 +1,35 @@
+#include "uart_display.h"
+
+#define UI_CHART_START_X 60
+#define UI_CHART_START_Y 30
+#define UI_CHART_WIDTH 440
+#define UI_CHART_HEIGHT 440
+
+#define UI_CHART_LINE_COLOR_RED 0xf800
+#define UI_CHART_LINE_COLOR UI_CHART_LINE_COLOR_RED
+
+#define UI_CHART_N 100
+
+#ifdef _UI_LIB
+#else
+#define _UI_LIB
+
+
+typedef struct {
+	u16 x;
+	u16 y;
+} Point;
+
+typedef struct {
+	u16 type;
+	u16 n;
+	u16 color;
+	Point points[UI_CHART_N];
+	u16 end;
+} Line;
+
+void UI_Init(void);
+void UI_Test(void);
+
+void UI_draw_global_line(void);
+#endif

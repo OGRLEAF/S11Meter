@@ -26,7 +26,9 @@ App/Src/meter.o: ../App/Src/meter.c J:/NanoVNA/NanoVNA/App/Inc/meter.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h \
  J:/NanoVNA/NanoVNA/Device/Si5351/Inc/si5351.h ../Interface/Inc/iic.h \
  ../Interface/Inc/i2s.h J:/NanoVNA/NanoVNA/App/Inc/cmd.h \
- ../Interface/Inc/uart.h ../Drivers/CMSIS/DSP/Include/arm_math.h \
+ ../Interface/Inc/uart.h J:/NanoVNA/NanoVNA/App/Inc/ui.h \
+ J:/NanoVNA/NanoVNA/Device/UART_DISPLAY/Inc/uart_display.h \
+ ../Drivers/CMSIS/DSP/Include/arm_math.h \
  J:/NanoVNA/NanoVNA/Device/LED/Inc/led.h
 J:/NanoVNA/NanoVNA/App/Inc/meter.h:
 ../Core/Inc/sys.h:
@@ -59,5 +61,7 @@ J:/NanoVNA/NanoVNA/Device/Si5351/Inc/si5351.h:
 ../Interface/Inc/i2s.h:
 J:/NanoVNA/NanoVNA/App/Inc/cmd.h:
 ../Interface/Inc/uart.h:
+J:/NanoVNA/NanoVNA/App/Inc/ui.h:
+J:/NanoVNA/NanoVNA/Device/UART_DISPLAY/Inc/uart_display.h:
 ../Drivers/CMSIS/DSP/Include/arm_math.h:
 J:/NanoVNA/NanoVNA/Device/LED/Inc/led.h:

@@ -11,6 +11,7 @@ RM := rm -rf
 -include sources.mk
 -include Interface/Src/subdir.mk
 -include Drivers/STM32F1xx_HAL_Driver/Src/subdir.mk
+-include Device/UART_DISPLAY/Src/subdir.mk
 -include Device/Si5351/Src/subdir.mk
 -include Device/LED/Src/subdir.mk
 -include Core/Startup/subdir.mk
