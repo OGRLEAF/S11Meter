@@ -1,15 +1,64 @@
 #include "uart_display.h"
 #include "stdio.h"
 
+void UART_Display_Receive_Callback(UART_HandleTypeDef * huart);
+void UART_Display_Receive_IT(UART_HandleTypeDef *huart);
+
 extern UART_HandleTypeDef huart3;
 UART_HandleTypeDef *display_uart = &huart3;
 UARTDisplayCmd display_cmd = {{{0x5a, 0xa5}}};
 
+UARTDisplayTouchMap touch_map[DISPLAY_DEFINED_KEYS];
+
+u8 display_ret_buffer[9];
+
+
 void UART_Display_Init(void)
 {
 	USART3_UART_Init();
+	uart3_useRxListener(UART_Display_Receive_Callback);
+
 }
 
+void UART_Display_SetTouchCallback(u16 addr, UARTDisplayTouchCallback callback)
+{
+	static u16 index = 0;
+	if(index<DISPLAY_DEFINED_KEYS)
+	{
+		touch_map[index].address = addr;
+		touch_map[index].callback = callback;
+		index++;
+	}
+}
+
+void UART_Display_Receive_Callback(UART_HandleTypeDef * huart)
+{
+	int i=0;
+	i++;
+	HAL_UART_Receive(display_uart, display_ret_buffer + 1, 8, 1000);
+	//UART_Display_Receive();
+	printf("Display int: ");
+	for(i=0;i<9;i++)
+	{
+		printf(" %02x", display_ret_buffer[i]);
+	}
+	printf("\r\n");
+
+	u16 addr = display_ret_buffer[4]<<8 | display_ret_buffer[5];
+	for(i=0;i<DISPLAY_DEFINED_KEYS;i++)
+	{
+		if(addr == touch_map[i].address)
+		{
+			if(touch_map[i].callback)
+			{
+				touch_map[i].callback(display_ret_buffer[7]<<8 | display_ret_buffer[8]);
+			}
+			break;
+		}
+	}
+
+	UART_Display_Receive_IT(huart);
+}
 
 void UART_Display_Reset(void)
 {
@@ -19,7 +68,7 @@ void UART_Display_Reset(void)
 	u8 read_buffer[4];
 	u8 attempt = 10;
 	UART_Display_Write(DISPLAY_ADDR_RESET, 4, reset_cmd);
-	//UART_Display_Receive();
+	UART_Display_Receive();
 	while((attempt--)>0) {
 		delay_ms(100);
 		if(UART_Display_Read(DISPLAY_ADDR_CONFIG, 2, read_buffer)>=0){;
@@ -31,6 +80,9 @@ void UART_Display_Reset(void)
 	read_buffer[3] = (read_buffer[3] & 0b11111100) | 0b10;
 	printf("Set display configuration set to 0x%08x\r\n", * (unsigned int *)read_buffer);
 	UART_Display_Write(DISPLAY_ADDR_CONFIG, 4, read_buffer);
+
+	//HAL_UART_Receive_IT(display_uart,(u8 *) display_ret_buffer, 1);
+	UART_Display_Receive_IT(display_uart);
 }
 
 
@@ -52,13 +104,17 @@ u8 UART_Display_SendCmd(u16 addr, u8 opt, u8 length, u8 * data)
 	return 1;
 }
 
+void UART_Display_Normalize_Cmd(UARTDisplayCmdHeader *header)
+{
+	header->address = (header->address)>>8 | (header->address)<<8;
+}
+
 u8 UART_Display_Receive(void)
 {
 	UARTDisplayCmdHeader * cmd_header = &display_cmd.header;
 	HAL_StatusTypeDef ret = HAL_UART_Receive(display_uart, (u8 *) cmd_header, sizeof(UARTDisplayCmdHeader), 1000);
 	if(ret!=HAL_OK) return 0;
-	u16 addr = cmd_header->address;
-	cmd_header->address = addr>>8 | addr<<8;
+	UART_Display_Normalize_Cmd(cmd_header);
 	u8 ret_length = cmd_header->length - 3;
 	if(ret_length>0)
 		ret = HAL_UART_Receive(display_uart, display_cmd.data, ret_length, 1000);
@@ -69,16 +125,19 @@ u8 UART_Display_Receive(void)
 	return 0;
 }
 
+void UART_Display_Receive_IT(UART_HandleTypeDef *huart)
+{
+	HAL_UART_Receive_IT(huart,(u8 *) display_ret_buffer, 1);
+}
+
 u8 UART_Display_Write(u16 addr, u16 length, u8 *data)
 {
 	u8 ret;
 	u8 section_length;
 	u8 end = 1;
 	u16 addr_delta;
-//	for(int i=0;i<length;i++){
-//		printf("%02x ", data[i]);
-//	}
-//	printf("\r\n");
+
+	HAL_UART_AbortReceive(display_uart);
 	while(end) {
 		if(length>DISPLAY_MAX_DATA_LENGTH) {
 			section_length = DISPLAY_MAX_DATA_LENGTH;
@@ -89,17 +148,19 @@ u8 UART_Display_Write(u16 addr, u16 length, u8 *data)
 		}
 		UART_Display_SendCmd(addr, DISPLAY_WRITE_CMD, section_length, data);
 		ret = UART_Display_Receive();
-		//printf("addr=%04x length=%d section_length=%d\r\n", addr, length, section_length);
+
 		addr_delta = (section_length>>1);
 		addr += addr_delta;
 
 		data += addr_delta<<1;
 	}
+	UART_Display_Receive_IT(display_uart);
 	return ret;
 }
 
 short UART_Display_Read(u16 addr, u8 length, u8 *data)
 {
+	HAL_UART_AbortReceive(display_uart);
 	if(length > 0x7c) return 0;
 	UART_Display_SendCmd(addr, DISPLAY_READ_CMD, 1, &length);
 	if(UART_Display_Receive()){
@@ -109,6 +170,7 @@ short UART_Display_Read(u16 addr, u8 length, u8 *data)
 		}
 		return read_length*2;
 	}
+	UART_Display_Receive_IT(display_uart);
 	return -1;
 }
 

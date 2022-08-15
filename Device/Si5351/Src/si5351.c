@@ -102,11 +102,11 @@ u8 Si5351_WriteReg(u8 RegAddr, u8 byte)
 
 u8 Si5351_WriteRegBurst(u8 startRegAddr, u8 *data, u8 size)
 {
-	u8 ret = Si5351_StartWrite();
+	Si5351_StartWrite();
 	Si5351_Send(startRegAddr);
 	for(u8 i=0;i<size;i++)
 	{
-		ret = Si5351_Send(data[i]);
+		Si5351_Send(data[i]);
 	}
 	IIC_Stop();
 	return SI5351_OK;

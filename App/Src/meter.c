@@ -22,6 +22,8 @@ arm_matrix_instance_f32 Wn_r_mat;
 arm_matrix_instance_f32 Wn_i_mat;
 u16 sample_size = 256;
 u16 sample_pos = 0;
+
+void meter_uart_display(u16 key);
 int meter_main(int argc, char **args);
 int meter_raw(u32 freq);
 
@@ -59,10 +61,17 @@ void meter_init(void)
 	cmd_register("meter", "format", meter_main);
 	printf("SampleData size=%d\r\n", sizeof(SampleData));
 	meter_clk_power_down();
+
+	UART_Display_SetTouchCallback(0x0000, meter_uart_display);
 }
 
-void fft_f64_init(void)
+
+void meter_uart_display(u16 key)
 {
+	printf("meter_uart_display: %d\r\n", key);
+	if(key==0x000) {
+		meter_sweep_display();
+	}
 }
 
 int meter_main(int argc, char **args)

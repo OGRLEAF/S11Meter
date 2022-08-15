@@ -8,10 +8,11 @@ UART_HandleTypeDef huart3;
 
 DMA_HandleTypeDef hdma_usart1_tx;
 DMA_HandleTypeDef hdma_usart1_rx;
-
+DMA_HandleTypeDef hdma_usart3_rx;
 
 #define RXBUFFERSIZE 128
 RxListenerCallback rxListenerCallback;
+RxListenerCallback uart3_rxListenerCallback;
 
 u8 rx_buffer[RXBUFFERSIZE];
 /**
@@ -103,13 +104,13 @@ void USART3_UART_Init(void)
   huart3.Init.Parity = UART_PARITY_NONE;
   huart3.Init.Mode = UART_MODE_TX_RX;
   huart3.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart3.Init.OverSampling = UART_OVERSAMPLING_16;
+  //huart3.Init.OverSampling = UART_OVERSAMPLING_16;
   if (HAL_UART_Init(&huart3) != HAL_OK)
   {
     Error_Handler();
   }
   /* USER CODE BEGIN USART3_Init 2 */
-
+  uart3_useRxListener(defaultRxCallback);
   /* USER CODE END USART3_Init 2 */
 
 }
@@ -125,12 +126,20 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 	if(huart->Instance==USART1)
 	{
 		rxListenerCallback(huart);
+	}else if(huart->Instance==USART3)
+	{
+		uart3_rxListenerCallback(huart);
 	}
 }
 
 void useRxListener(RxListenerCallback callback)
 {
 	rxListenerCallback = callback;
+}
+
+void uart3_useRxListener(RxListenerCallback callback)
+{
+	uart3_rxListenerCallback = callback;
 }
 /**
   * @brief This function handles DMA1 channel5 global interrupt.
@@ -215,14 +224,14 @@ void HAL_UART_MspInit(UART_HandleTypeDef* huart)
     }
 
     __HAL_LINKDMA(huart,hdmarx,hdma_usart1_rx);
+    /* USER CODE END USART1_MspInit 1 */
+	HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 0, 0);
+	HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
 #endif
 
   /* USER CODE BEGIN USART1_MspInit 1 */
     HAL_NVIC_SetPriority(USART1_IRQn, 3, 3);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
-  /* USER CODE END USART1_MspInit 1 */
-	HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 0, 0);
-	HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
   }
   else if(huart->Instance==USART2)
   {
@@ -276,8 +285,37 @@ void HAL_UART_MspInit(UART_HandleTypeDef* huart)
 
     __HAL_AFIO_REMAP_USART3_PARTIAL();
 
+    /* USART3 interrupt Init */
+    HAL_NVIC_SetPriority(USART3_IRQn, 1, 1);
+    HAL_NVIC_EnableIRQ(USART3_IRQn);
   /* USER CODE BEGIN USART3_MspInit 1 */
+#if USART3_DMA_RX_EN
 
+	/* DMA controller clock enable */
+	__HAL_RCC_DMA1_CLK_ENABLE();
+
+    /* USART3 DMA Init */
+    /* USART3_RX Init */
+    hdma_usart3_rx.Instance = DMA1_Channel3;
+    hdma_usart3_rx.Init.Direction = DMA_PERIPH_TO_MEMORY;
+    hdma_usart3_rx.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_usart3_rx.Init.MemInc = DMA_MINC_ENABLE;
+    hdma_usart3_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
+    hdma_usart3_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
+    hdma_usart3_rx.Init.Mode = DMA_NORMAL;
+    hdma_usart3_rx.Init.Priority = DMA_PRIORITY_LOW;
+    if (HAL_DMA_Init(&hdma_usart3_rx) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
+    __HAL_LINKDMA(huart,hdmarx,hdma_usart3_rx);
+
+	/* DMA interrupt init */
+	/* DMA1_Channel3_IRQn interrupt configuration */
+	HAL_NVIC_SetPriority(DMA1_Channel3_IRQn, 0, 0);
+	HAL_NVIC_EnableIRQ(DMA1_Channel3_IRQn);
+#endif
   /* USER CODE END USART3_MspInit 1 */
   }
 
