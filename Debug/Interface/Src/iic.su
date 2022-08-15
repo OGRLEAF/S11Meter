@@ -1,8 +1,0 @@
-../Interface/Src/iic.c:5:6:IIC_Init	32	static
-../Interface/Src/iic.c:21:6:IIC_Start	8	static
-../Interface/Src/iic.c:32:6:IIC_Stop	8	static
-../Interface/Src/iic.c:43:4:IIC_Wait_Ack	16	static
-../Interface/Src/iic.c:63:6:IIC_Ack	8	static
-../Interface/Src/iic.c:74:6:IIC_NAck	8	static
-../Interface/Src/iic.c:85:6:IIC_Send_Byte	24	static
-../Interface/Src/iic.c:102:4:IIC_Read_Byte	24	static
