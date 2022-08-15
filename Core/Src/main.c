@@ -101,9 +101,8 @@ int main(void)
   Set_UART_Redirection_Port(&huart1);
   cmd_init(&huart1);
   cmd_enable_dma_write(&hdma_usart1_tx);
-  meter_init();
   UI_Init();
-  UI_Test();
+  meter_init();
   LED_OFF;
   receive_cmd_dma();
   while(1){

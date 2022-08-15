@@ -15,6 +15,8 @@ RxListenerCallback rxListenerCallback;
 RxListenerCallback uart3_rxListenerCallback;
 
 u8 rx_buffer[RXBUFFERSIZE];
+
+
 /**
   * @brief USART1 Initialization Function
   * @param None

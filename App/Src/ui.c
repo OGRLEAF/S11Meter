@@ -6,6 +6,12 @@ void UI_Init(void)
 {
 	UART_Display_Init();
 	UART_Display_Reset();
+
+	for(int i=0;i<UI_CHART_N;i++){
+		global_line.points[i].x = i*4;
+		global_line.points[i].y = i*i/25;
+	}
+	UI_draw_global_line();
 }
 
 void UI_Test(void)
@@ -33,7 +39,23 @@ void UI_draw_global_line(void)
 	UART_Display_Write(0x1000, sizeof(Line), (u8 *) &global_line);
 }
 
+void UI_Write_DWORD(u16 address, u32 data)
+{
+	u8 *reversed_data = (u8 *) &data;
+	data = reversed_data[0]<<24 | reversed_data[1]<<16 | reversed_data[2]<<8 | reversed_data[3];
+	UART_Display_Write(address, sizeof(u32), (u8 *) &data);
+}
 
+u32 UI_Read_DWORD(u16 address)
+{
+	u8 ret[4];
+	u32 ret_v;
+	if(UART_Display_Read(address, sizeof(u32), ret)>0){
+		ret_v = (ret[0]<<24 | ret[1]<<16 | ret[2]<<8 | ret[3]);
+		return ret_v;
+	}
+	return -1;
+}
 /*
 void UI_draw_line(u16 *x, u16 *y, u16 n)
 {

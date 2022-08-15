@@ -39,9 +39,6 @@ void delay_ms(u16 nms)
 }
 
 
-
-
-
 /**
   * @brief  This function is executed in case of error occurrence.
   * @retval None

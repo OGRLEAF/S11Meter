@@ -20,7 +20,7 @@ typedef struct _display_cmd_header_struct {
 	u16 address;
 } UARTDisplayCmdHeader;
 
-typedef struct _display_touch_return_struct {
+typedef struct _display_touch_struct {
 	u8 header[2];
 	u8 length;
 	u8 opt;
@@ -28,16 +28,29 @@ typedef struct _display_touch_return_struct {
 	u8 data_size;
 } UARTDisplayTouchReturn;
 
+//typedef UARTDisplayReturn UARTDisplayTouchReturn;
+
 typedef struct _display_write_cmd_struct {
 	UARTDisplayCmdHeader header;
 	u8 data[249];
 } UARTDisplayCmd;
+
+typedef struct _display_return_body_struct {
+	u8 len;
+	u8 data[249];
+} UARTDisplayReturnBody;
+
+typedef struct _display_return_struct {
+	UARTDisplayCmdHeader header;
+	UARTDisplayReturnBody body;
+} UARTDisplayReturn;
 
 typedef void(*UARTDisplayTouchCallback)(u16 key);
 
 typedef struct _display_touch_map_struct {
 	u16 address;
 	UARTDisplayTouchCallback callback;
+	void * var_p;
 } UARTDisplayTouchMap;
 
 
@@ -48,4 +61,6 @@ u8 UART_Display_SendCmd(u16 addr, u8 opt, u8 length, u8 * data);
 u8 UART_Display_Receive(void);
 u8 UART_Display_Write(u16 addr, u16 length, u8 *data);
 short UART_Display_Read(u16 addr, u8 length, u8 *data);
-void UART_Display_SetTouchCallback(u16 addr, UARTDisplayTouchCallback callback);
+void UART_Display_SetTouchCallback(UARTDisplayTouchMap *touch);
+// TODO
+// void UART_Display_SetTouchCallback(UARTDisplayTouchMap *touch, TYPE(WORD, DWORD, CHARS...));

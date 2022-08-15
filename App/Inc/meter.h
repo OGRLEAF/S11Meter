@@ -30,6 +30,10 @@ typedef u8(*sample_handler)(SampleData *) ;
 #define METER_STARTUP_FREQ 1e6
 #define METER_STARTUP_IF 2000
 
+#define METER_UI_FREQ_START_ADDR	0x2000
+#define METER_UI_FREQ_CENTER_ADDR	0x2004
+#define METER_UI_FREQ_END_ADDR		0x2008
+
 void meter_init(void);
 void meter_meter(u32 freq);
 void meter_set_freq(u32 freq);

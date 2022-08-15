@@ -32,4 +32,5 @@ void UI_Init(void);
 void UI_Test(void);
 
 void UI_draw_global_line(void);
+u32 UI_Read_DWORD(u16 address);
 #endif

@@ -22,10 +22,14 @@ arm_matrix_instance_f32 Wn_r_mat;
 arm_matrix_instance_f32 Wn_i_mat;
 u16 sample_size = 256;
 u16 sample_pos = 0;
+extern Line global_line;
 
 void meter_uart_display(u16 key);
 int meter_main(int argc, char **args);
 int meter_raw(u32 freq);
+
+UARTDisplayTouchMap single_btn_touch;
+UARTDisplayTouchMap start_freq_update;
 
 void meter_init(void)
 {
@@ -62,13 +66,22 @@ void meter_init(void)
 	printf("SampleData size=%d\r\n", sizeof(SampleData));
 	meter_clk_power_down();
 
-	UART_Display_SetTouchCallback(0x0000, meter_uart_display);
+	single_btn_touch.address = 0x0000;
+	single_btn_touch.callback = meter_uart_display;
+	UART_Display_SetTouchCallback(&single_btn_touch);
+	start_freq_update.address = 0x2000;
+	start_freq_update.callback = NULL;
+	start_freq_update.var_p = &sweep_setting.start;
+	UART_Display_SetTouchCallback(&start_freq_update);
 }
 
+void meter_uart_display_update_freq()
+{
+
+}
 
 void meter_uart_display(u16 key)
 {
-	printf("meter_uart_display: %d\r\n", key);
 	if(key==0x000) {
 		meter_sweep_display();
 	}
@@ -175,9 +188,8 @@ int meter_sweep_general(sample_handler handler)
 	double * ref_r = &sample_data.incidence.real;
 	double * ref_i = &sample_data.incidence.imag;
 
-	u32 length = (end - start)/step + 1;
+	//u32 length = (end - start)/step + 1;
 	meter_clk_power_up();
-	cmd_binary_transmit((u8 *) &length, 4);
 	u32 *freq = ret_data_freq;
 	meter_prepare_freq(start);
 	meter_apply_freq();
@@ -214,10 +226,6 @@ int meter_sweep_exp(void)
 	return meter_sweep_general(meter_sweep_cmd_handler);
 }
 
-
-//u16 sweep_display_pos[200];
-//u16 sweep_display_y[100];
-extern Line global_line;
 int display_index = 0;
 u8 meter_sweep_display_handler(SampleData * sample_data_p)
 {
@@ -228,13 +236,13 @@ u8 meter_sweep_display_handler(SampleData * sample_data_p)
 	ComplexData * v1 = calibrate_value + ((int) index);
 	ComplexData * v2 = v1 + 1;
 	float offset = index - ((int) index) ;
-	printf("index%f, offset=%f\r\n", index, offset);
+	//printf("index%f, offset=%f\r\n", index, offset);
 
 	cali_value.real = v1->real*(1-offset) + v2->real*offset;
 	cali_value.imag = v1->imag*(1-offset) + v2->imag*offset;
 	complex_div(&sample_data_p->reflect, &sample_data_p->incidence, &temp);
 	complex_mul(&temp, &cali_value, &temp);
-	printf("Value %lf %lfj\r\n", temp.real, temp.imag);
+	//printf("Value %lf %lfj\r\n", temp.real, temp.imag);
 
 	if(temp.real<-1) {
 		temp.real = -1;
@@ -250,7 +258,7 @@ u8 meter_sweep_display_handler(SampleData * sample_data_p)
 	u16 pos_x = 0, pos_y = 0;
 	pos_x = temp.real * 220 + 220;
 	pos_y = temp.imag * 220 + 220;
-	printf("x=%d y=%d\r\n", pos_x, pos_y);
+	//printf("x=%d y=%d\r\n", pos_x, pos_y);
 	//sweep_display_x[display_index] = pos_x;
 	//sweep_display_y[display_index] = pos_y;
 	global_line.points[display_index].x = pos_x;
