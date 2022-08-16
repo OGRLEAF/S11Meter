@@ -47,7 +47,7 @@ typedef struct _display_return_struct {
 	UARTDisplayReturnBody body;
 } UARTDisplayReturn;
 
-typedef void(*UARTDisplayTouchCallback)(u16 key);
+typedef void(*UARTDisplayTouchCallback)(UARTDisplayReturn * touch_ret);
 
 typedef struct _display_touch_map_struct {
 	u16 address;

@@ -1,8 +1,13 @@
 #include "sys.h"
+
+#ifdef _METER_LIB
+#else
+#define _METER_LIB
+
 #include "si5351.h"
 #include "i2s.h"
 #include "cmd.h"
-#include "ui.h"
+
 
 typedef struct {
 	u32 start;
@@ -32,17 +37,13 @@ typedef u8(*sample_handler)(SampleData *) ;
 #define METER_STARTUP_FREQ 1e6
 #define METER_STARTUP_IF 2000
 
-#define METER_UI_FREQ_START_ADDR	0x2000
-#define METER_UI_FREQ_CENTER_ADDR	0x2004
-#define METER_UI_FREQ_END_ADDR		0x2008
-
 void meter_init(void);
 void meter_meter(u32 freq);
 void meter_set_freq(u32 freq);
 int meter_sample(double *ref_r, double *ref_i, double *res_r, double *res_i);
 int meter_single(u32 freq);
 int meter_sweep_exp(void);
-int meter_sweep_display(void);
+int meter_sweep_general(sample_handler handler);
 
 int meter_single_exp(u32 freq);
 int meter_sweep(void);
@@ -61,3 +62,4 @@ void meter_clk_power_down(void);
 
 void complex_div(ComplexData *c1, ComplexData *c2, ComplexData *result);
 void complex_mul(ComplexData *c1, ComplexData *c2, ComplexData *result);
+#endif

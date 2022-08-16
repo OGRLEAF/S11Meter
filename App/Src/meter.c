@@ -22,14 +22,10 @@ arm_matrix_instance_f32 Wn_r_mat;
 arm_matrix_instance_f32 Wn_i_mat;
 u16 sample_size = 256;
 u16 sample_pos = 0;
-extern Line global_line;
 
-void meter_uart_display(u16 key);
+
 int meter_main(int argc, char **args);
 int meter_raw(u32 freq);
-
-UARTDisplayTouchMap single_btn_touch;
-UARTDisplayTouchMap start_freq_update, center_freq_update, end_freq_update;
 
 void meter_init(void)
 {
@@ -60,51 +56,16 @@ void meter_init(void)
 	sweep_setting.start = 1e6;
 	sweep_setting.step = 1e6;
 	sweep_setting.end = 100e6;
-	//sweep_setting.center = (sweep_setting.start + sweep_setting.step)>>1;
-	//sweep_setting.sample_n = 100;
+	sweep_setting.center = (sweep_setting.start + sweep_setting.step)>>1;
+	sweep_setting.sample_n = 100;
 	meter_single_set_frequency(METER_STARTUP_FREQ);
 	meter_set_if(METER_STARTUP_IF);
 	cmd_register("meter", "format", meter_main);
 	printf("SampleData size=%d\r\n", sizeof(SampleData));
 	meter_clk_power_down();
 
-	single_btn_touch.address = 0x0000;
-	single_btn_touch.var_p = NULL;
-	single_btn_touch.callback = meter_uart_display;
-	single_btn_touch.data_type = DATA_WORD;
-	UART_Display_SetTouchCallback(&single_btn_touch);
-
-	start_freq_update.address = 0x2000;
-	start_freq_update.callback = NULL;
-	start_freq_update.data_type = DATA_DWORD;
-	start_freq_update.var_p = &sweep_setting.start;
-	UART_Display_SetTouchCallback(&start_freq_update);
-
-	center_freq_update.address = 0x2004;
-	center_freq_update.callback = NULL;
-	center_freq_update.data_type = DATA_DWORD;
-	center_freq_update.var_p = &sweep_setting.center;
-	UART_Display_SetTouchCallback(&center_freq_update);
-
-	end_freq_update.address = 0x2008;
-	end_freq_update.callback = NULL;
-	end_freq_update.data_type = DATA_DWORD;
-	end_freq_update.var_p = &sweep_setting.end;
-	UART_Display_SetTouchCallback(&end_freq_update);
 }
 
-void meter_uart_display_update_freq()
-{
-
-}
-
-void meter_uart_display(u16 key)
-{
-	if(key==0x000) {
-
-		meter_sweep_display();
-	}
-}
 
 int meter_main(int argc, char **args)
 {
@@ -120,10 +81,6 @@ int meter_main(int argc, char **args)
 	else if(strcmp(action, "sweep_exp")==0)
 	{
 		meter_sweep_exp();
-		resolve = 1;
-	}
-	else if(strcmp(action, "sweep_display")==0) {
-		meter_sweep_display();
 		resolve = 1;
 	}
 	else if(strcmp(action, "calibrate")==0)
@@ -197,8 +154,8 @@ int meter_sweep_general(sample_handler handler)
 	u32 start = sweep_setting.start;
 	u32 center = sweep_setting.center;
 	u32 end = sweep_setting.end;
-	u32 step = sweep_setting.step;
-	//u32 step = (end - start)/(sweep_setting.sample_n - 1);
+	//u32 step = sweep_setting.step;
+	u32 step = (end - start)/(sweep_setting.sample_n - 1);
 	SampleData sample_data;
 	u32 *freq = &sample_data.freq;
 
@@ -248,52 +205,6 @@ int meter_sweep_exp(void)
 	return meter_sweep_general(meter_sweep_cmd_handler);
 }
 
-int display_index = 0;
-u8 meter_sweep_display_handler(SampleData * sample_data_p)
-{
-	ComplexData temp;
-	ComplexData cali_value;
-
-	float index = sample_data_p->freq / 1.0e6;
-	ComplexData * v1 = calibrate_value + ((int) index);
-	ComplexData * v2 = v1 + 1;
-	float offset = index - ((int) index) ;
-	//printf("index%f, offset=%f\r\n", index, offset);
-
-	cali_value.real = v1->real*(1-offset) + v2->real*offset;
-	cali_value.imag = v1->imag*(1-offset) + v2->imag*offset;
-	complex_div(&sample_data_p->reflect, &sample_data_p->incidence, &temp);
-	complex_mul(&temp, &cali_value, &temp);
-	printf("Value %lf %lfj\r\n", sample_data_p->reflect.real, sample_data_p->reflect.imag);
-
-	if(temp.real<-1) {
-		temp.real = -1;
-	}else if(temp.real>1) {
-		temp.real = 1;
-	}
-	if(temp.imag<-1) {
-		temp.imag = -1;
-	}else if(temp.imag>1) {
-		temp.imag = 1;
-	}
-
-	u16 pos_x = 0, pos_y = 0;
-	pos_x = temp.real * 220 + 220;
-	pos_y = temp.imag * 220 + 220;
-
-	global_line.points[display_index].x = pos_x;
-	global_line.points[display_index].y = pos_y;
-	display_index += 1;
-	return 0;
-}
-
-int meter_sweep_display(void)
-{
-	display_index = 0;
-	meter_sweep_general(meter_sweep_display_handler);
-	UI_draw_global_line();
-	return 0;
-}
 
 int meter_single_exp(u32 freq)
 {

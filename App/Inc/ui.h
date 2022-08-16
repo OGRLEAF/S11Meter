@@ -32,5 +32,7 @@ void UI_Init(void);
 void UI_Test(void);
 
 void UI_draw_global_line(void);
+void UI_DrawLine(u16 addr, Line* line);
 u32 UI_Read_DWORD(u16 address);
+void UI_Write_DWORD(u16 address, u32 data);
 #endif

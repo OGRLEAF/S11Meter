@@ -41,16 +41,11 @@ void UART_Display_SetTouchCallback(UARTDisplayTouchMap *touch)
 void UART_Display_HandleTouch(UARTDisplayReturn * touch_ret)
 {
 	u16 addr = touch_ret->header.address;
-	u16 key_value = touch_ret->body.data[0];
 	for(int i=0;i<touch_map_index;i++)
 	{
 		if(addr == touch_map[i]->address)
 		{
-			if(touch_map[i]->callback) // call callback function in first
-			{
-				touch_map[i]->callback(key_value);
-			}
-			else if(touch_map[i]->var_p) // check if update address is set
+			if(touch_map[i]->var_p) // check if update address is set
 			{
 				DataType size = touch_map[i]->data_type;
 				u8 * target = (u8 *) touch_map[i]->var_p;
@@ -61,6 +56,10 @@ void UART_Display_HandleTouch(UARTDisplayReturn * touch_ret)
 						target[j + t] = touch_ret->body.data[j + size - 1 - t];
 					}
 				}
+			}
+			if(touch_map[i]->callback) // call callback function in first
+			{
+				touch_map[i]->callback(touch_ret);
 			}
 			break;
 		}

@@ -23,6 +23,7 @@
 #include "uart.h"
 #include "led.h"
 #include "meter.h"
+#include "meter_ui.h"
 //#include "uart_display.h"
 
 
@@ -101,8 +102,8 @@ int main(void)
   Set_UART_Redirection_Port(&huart1);
   cmd_init(&huart1);
   cmd_enable_dma_write(&hdma_usart1_tx);
-  UI_Init();
   meter_init();
+  Meter_UI_Init();
   LED_OFF;
   receive_cmd_dma();
   while(1){
