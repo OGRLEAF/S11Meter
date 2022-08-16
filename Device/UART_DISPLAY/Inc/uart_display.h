@@ -13,6 +13,8 @@
 
 #define DISPLAY_U16_REVERSED(x) (u16)((x)>>8 | (x) << 8)
 
+typedef enum _data_type_enum {DATA_CHAR=1, DATA_WORD=2, DATA_DWORD=4} DataType;
+
 typedef struct _display_cmd_header_struct {
 	u8 header[2];
 	u8 length;
@@ -51,9 +53,8 @@ typedef struct _display_touch_map_struct {
 	u16 address;
 	UARTDisplayTouchCallback callback;
 	void * var_p;
+	DataType data_type;
 } UARTDisplayTouchMap;
-
-
 
 void UART_Display_Init();
 void UART_Display_Reset();

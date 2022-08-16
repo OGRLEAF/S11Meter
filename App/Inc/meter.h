@@ -8,6 +8,8 @@ typedef struct {
 	u32 start;
 	u32 step;
 	u32 end;
+	u32 center;
+	u32 sample_n;
 } SweepSetting;
 
 typedef struct {

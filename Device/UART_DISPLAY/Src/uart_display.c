@@ -52,10 +52,14 @@ void UART_Display_HandleTouch(UARTDisplayReturn * touch_ret)
 			}
 			else if(touch_map[i]->var_p) // check if update address is set
 			{
-				for(int j=0;j<touch_ret->body.len<<1;j++) // copy value into configured address
+				DataType size = touch_map[i]->data_type;
+				u8 * target = (u8 *) touch_map[i]->var_p;
+				for(int j=0;j<(touch_ret->body.len<<1);j+=size) // copy value into configured address
 				{
-					u8 * target = (u8 *) touch_map[i]->var_p;
-					target[j] = touch_ret->body.data[j];
+					for(int t=0;t<size;t++)
+					{
+						target[j + t] = touch_ret->body.data[j + size - 1 - t];
+					}
 				}
 			}
 			break;
@@ -104,11 +108,6 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 		hal_uart_ret = HAL_UART_Receive(display_uart, (u8 *) &ret.body, ret_length, 1000);
 	// Reverse word in data
 	u16 * data = (u16 *) ret.body.data;
-	for(int i=0;i<ret.body.len;i++)
-	{
-		data[i] = DISPLAY_U16_REVERSED(data[i]);
-	}
-
 	if(hal_uart_ret==HAL_OK){
 		printf("ReadCallback:\r\n  Address=%04x\r\n  CmdLen=%d\r\n  BodyLen=%d\r\n  body=",
 				ret.header.address,

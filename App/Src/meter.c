@@ -29,7 +29,7 @@ int meter_main(int argc, char **args);
 int meter_raw(u32 freq);
 
 UARTDisplayTouchMap single_btn_touch;
-UARTDisplayTouchMap start_freq_update;
+UARTDisplayTouchMap start_freq_update, center_freq_update, end_freq_update;
 
 void meter_init(void)
 {
@@ -60,6 +60,8 @@ void meter_init(void)
 	sweep_setting.start = 1e6;
 	sweep_setting.step = 1e6;
 	sweep_setting.end = 100e6;
+	//sweep_setting.center = (sweep_setting.start + sweep_setting.step)>>1;
+	//sweep_setting.sample_n = 100;
 	meter_single_set_frequency(METER_STARTUP_FREQ);
 	meter_set_if(METER_STARTUP_IF);
 	cmd_register("meter", "format", meter_main);
@@ -67,12 +69,28 @@ void meter_init(void)
 	meter_clk_power_down();
 
 	single_btn_touch.address = 0x0000;
+	single_btn_touch.var_p = NULL;
 	single_btn_touch.callback = meter_uart_display;
+	single_btn_touch.data_type = DATA_WORD;
 	UART_Display_SetTouchCallback(&single_btn_touch);
+
 	start_freq_update.address = 0x2000;
 	start_freq_update.callback = NULL;
+	start_freq_update.data_type = DATA_DWORD;
 	start_freq_update.var_p = &sweep_setting.start;
 	UART_Display_SetTouchCallback(&start_freq_update);
+
+	center_freq_update.address = 0x2004;
+	center_freq_update.callback = NULL;
+	center_freq_update.data_type = DATA_DWORD;
+	center_freq_update.var_p = &sweep_setting.center;
+	UART_Display_SetTouchCallback(&center_freq_update);
+
+	end_freq_update.address = 0x2008;
+	end_freq_update.callback = NULL;
+	end_freq_update.data_type = DATA_DWORD;
+	end_freq_update.var_p = &sweep_setting.end;
+	UART_Display_SetTouchCallback(&end_freq_update);
 }
 
 void meter_uart_display_update_freq()
@@ -83,6 +101,7 @@ void meter_uart_display_update_freq()
 void meter_uart_display(u16 key)
 {
 	if(key==0x000) {
+
 		meter_sweep_display();
 	}
 }
@@ -153,7 +172,7 @@ int meter_main(int argc, char **args)
 int meter_single_set_frequency(u32 freq)
 {
 	meter_frequence = freq;
-	printf("Single frequence set to %lu\r\n", freq);
+	printf("Single frequency set to %lu\r\n", freq);
 	meter_set_freq(meter_frequence);
 	return 0;
 }
@@ -176,11 +195,15 @@ int meter_calibrate(void)
 int meter_sweep_general(sample_handler handler)
 {
 	u32 start = sweep_setting.start;
-	u32 step = sweep_setting.step;
+	u32 center = sweep_setting.center;
 	u32 end = sweep_setting.end;
+	u32 step = sweep_setting.step;
+	//u32 step = (end - start)/(sweep_setting.sample_n - 1);
 	SampleData sample_data;
-	//u8  ret_data[sizeof(u32) + sizeof(double)*4];
-	u32 *ret_data_freq = &sample_data.freq; //(u32 *) ret_data;
+	u32 *freq = &sample_data.freq;
+
+	printf("Sweep: Start=%ld, Center=%ld, End=%ld, Step=%ld\r\n",
+			start, center, end, step);
 
 	//double * ret_data_num = sa,;//(double *) (ret_data_freq + 1);
 	double * res_r = &sample_data.reflect.real;//ret_data_num + 0;
@@ -188,9 +211,8 @@ int meter_sweep_general(sample_handler handler)
 	double * ref_r = &sample_data.incidence.real;
 	double * ref_i = &sample_data.incidence.imag;
 
-	//u32 length = (end - start)/step + 1;
 	meter_clk_power_up();
-	u32 *freq = ret_data_freq;
+
 	meter_prepare_freq(start);
 	meter_apply_freq();
 	for(u32 sfreq=start;sfreq<=end;sfreq+=step)
@@ -242,7 +264,7 @@ u8 meter_sweep_display_handler(SampleData * sample_data_p)
 	cali_value.imag = v1->imag*(1-offset) + v2->imag*offset;
 	complex_div(&sample_data_p->reflect, &sample_data_p->incidence, &temp);
 	complex_mul(&temp, &cali_value, &temp);
-	//printf("Value %lf %lfj\r\n", temp.real, temp.imag);
+	printf("Value %lf %lfj\r\n", sample_data_p->reflect.real, sample_data_p->reflect.imag);
 
 	if(temp.real<-1) {
 		temp.real = -1;
@@ -258,9 +280,7 @@ u8 meter_sweep_display_handler(SampleData * sample_data_p)
 	u16 pos_x = 0, pos_y = 0;
 	pos_x = temp.real * 220 + 220;
 	pos_y = temp.imag * 220 + 220;
-	//printf("x=%d y=%d\r\n", pos_x, pos_y);
-	//sweep_display_x[display_index] = pos_x;
-	//sweep_display_y[display_index] = pos_y;
+
 	global_line.points[display_index].x = pos_x;
 	global_line.points[display_index].y = pos_y;
 	display_index += 1;
