@@ -24,6 +24,7 @@
 #include "led.h"
 #include "meter.h"
 #include "meter_ui.h"
+#include "meter_cmd.h"
 //#include "uart_display.h"
 
 
@@ -104,6 +105,7 @@ int main(void)
   cmd_enable_dma_write(&hdma_usart1_tx);
   meter_init();
   Meter_UI_Init();
+  meter_cmd_init();
   LED_OFF;
   receive_cmd_dma();
   while(1){

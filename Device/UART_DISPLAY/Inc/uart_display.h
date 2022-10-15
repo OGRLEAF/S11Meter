@@ -13,6 +13,23 @@
 
 #define DISPLAY_U16_REVERSED(x) (u16)((x)>>8 | (x) << 8)
 
+#define DISPLAY_UART_TIMEOUT 1000
+
+
+
+typedef enum
+{
+  DISPLAY_OK   	   = 0x00U,
+  DISPLAY_ERROR    = 0x01U,
+  DISPLAY_INTERFACE_BUSY     = 0x02U,
+  DISPLAY_TIMEOUT  = 0x03U,
+  DISPLAY_DEVICE_BUSY = 0x04U,
+  DISPLAY_READ_TIMEOUT,
+  DISPLAY_WRITE_TIMEOUT,
+  DISPLAY_WRITE_OK,
+} DISPLAY_StatusTypeDef;
+
+
 typedef enum _data_type_enum {DATA_CHAR=1, DATA_WORD=2, DATA_DWORD=4} DataType;
 
 typedef struct _display_cmd_header_struct {

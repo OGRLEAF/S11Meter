@@ -6,8 +6,6 @@
 
 #include "si5351.h"
 #include "i2s.h"
-#include "cmd.h"
-
 
 typedef struct {
 	u32 start;
