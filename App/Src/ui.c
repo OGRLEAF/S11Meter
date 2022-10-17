@@ -18,6 +18,7 @@ void UI_Test(void)
 		draw_line[i] = draw_line[i]<<8 | draw_line[i]>>8;
 	}
 	UART_Display_Write(0x1000, sizeof(draw_line), (u8*) draw_line);
+
 }
 
 //void UI_draw_global_line(void)
@@ -35,11 +36,17 @@ void UI_Test(void)
 //	UART_Display_Write(0x1000, sizeof(Line), (u8 *) &global_line);
 //}
 
+void UI_SetVarIconPosition(u16 addr, u16 x, u16 y)
+{
+	u16 data[2] = {DISPLAY_U16_REVERSED(x + UI_CHART_START_X), DISPLAY_U16_REVERSED(y + UI_CHART_START_Y)};
+	UART_Display_Write(addr + 0x01, sizeof(data), (u8 *) data);
+}
+
 void UI_DrawLine(u16 addr, Line* line)
 {
 	line->type = DISPLAY_U16_REVERSED(0x0002);
 	line->n = DISPLAY_U16_REVERSED(UI_CHART_N);
-	line->color = DISPLAY_U16_REVERSED(UI_CHART_LINE_COLOR);
+//	line->color = DISPLAY_U16_REVERSED(UI_CHART_LINE_COLOR);
 
 	for(int i=0;i<UI_CHART_N;i++)
 	{
@@ -48,6 +55,11 @@ void UI_DrawLine(u16 addr, Line* line)
 	}
 	line->end = DISPLAY_U16_REVERSED(0xff00);
 	UART_Display_Write(addr, sizeof(Line), (u8 *) line);
+	for(int i=0;i<UI_CHART_N;i++)
+	{
+		line->points[i].x = DISPLAY_U16_REVERSED(line->points[i].x) - (UI_CHART_START_X + 1);
+		line->points[i].y = DISPLAY_U16_REVERSED(line->points[i].y) - (UI_CHART_START_Y + 1);
+	}
 }
 
 void UI_Write_DWORD(u16 address, u32 data)

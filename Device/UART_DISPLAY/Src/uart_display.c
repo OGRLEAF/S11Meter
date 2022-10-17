@@ -66,28 +66,6 @@ void UART_Display_HandleTouch(UARTDisplayReturn * touch_ret)
 	}
 }
 
-//void UART_Display_Receive_Callback(UART_HandleTypeDef * huart)
-//{
-//	int i=0;
-//	i++;
-//	HAL_UART_Receive(display_uart, display_ret_buffer + 1, 8, 1000);
-//
-//	u16 addr = display_ret_buffer[4]<<8 | display_ret_buffer[5];
-//	u16 key_value = (display_ret_buffer[7]<<8 | display_ret_buffer[8]);
-//	for(i=0;i<touch_map_index;i++)
-//	{
-//		if(addr == touch_map[i]->address)
-//		{
-//			if(touch_map[i]->callback)
-//			{
-//				touch_map[i]->callback(key_value);
-//			}
-//			break;
-//		}
-//	}
-//
-//	UART_Display_Receive_IT(huart);
-//}
 
 void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 {
@@ -95,6 +73,7 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 	UARTDisplayReturn ret;
 	u8 * ret_buffer = (u8 *) &ret;
 	ret_buffer[0] = display_ret_buffer[0];
+
 	// Retrieve remaining header
 	HAL_StatusTypeDef hal_uart_ret = HAL_UART_Receive(display_uart, ret_buffer + 1, sizeof(UARTDisplayCmdHeader) -1, 1000);
 	if(hal_uart_ret!=HAL_OK) return;
@@ -105,17 +84,9 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 
 	if(ret_length>0)
 		hal_uart_ret = HAL_UART_Receive(display_uart, (u8 *) &ret.body, ret_length, 1000);
-	// Reverse word in data
-	// u16 * data = (u16 *) ret.body.data;
+
 	if(hal_uart_ret==HAL_OK){
-//		printf("ReadCallback:\r\n  Address=%04x\r\n  CmdLen=%d\r\n  BodyLen=%d\r\n  body=",
-//				ret.header.address,
-//				ret.header.length,
-//				ret.body.len);
-//		for(int i=0;i<ret.body.len;i++) {
-//			printf("%04x ", data[i]);
-//		}
-//		printf("\r\n");
+
 	}
 	if(display_requested == 0) // Unexpected transmit, may be the touch data auto upload
 	{
@@ -146,12 +117,6 @@ void UART_Display_Reset(void)
 			break;
 		}
 	}
-	read_buffer[0] = 0x5a;
-	read_buffer[3] = (read_buffer[3] & 0b11111100) | 0b10;
-	printf("Set display configuration set to 0x%08x\r\n", * (unsigned int *)read_buffer);
-	UART_Display_Write(DISPLAY_ADDR_CONFIG, 4, read_buffer);
-
-	//HAL_UART_Receive_IT(display_uart,(u8 *) display_ret_buffer, 1);
 	UART_Display_Receive_IT(display_uart);
 }
 
@@ -198,12 +163,14 @@ void UART_Display_Receive_IT(UART_HandleTypeDef *huart)
 	HAL_UART_Receive_IT(huart,(u8 *) display_ret_buffer, 1);
 }
 
+u16 addr_record[100];
 DISPLAY_StatusTypeDef UART_Display_Write(u16 addr, u16 length, u8 *data)
 {
-	DISPLAY_StatusTypeDef ret;
+	DISPLAY_StatusTypeDef ret = DISPLAY_WRITE_OK;
 	u8 section_length;
 	u8 end = 1;
 	u16 addr_delta;
+	u32 index = 0;
 
 	HAL_UART_AbortReceive(display_uart);
 	while(end) {
@@ -216,7 +183,8 @@ DISPLAY_StatusTypeDef UART_Display_Write(u16 addr, u16 length, u8 *data)
 		}
 		UART_Display_SendCmd(addr, DISPLAY_WRITE_CMD, section_length, data);
 		ret = UART_Display_Receive();
-
+		addr_record[index++] = addr;
+		addr_record[index++] = display_cmd.header.address;
 		addr_delta = (section_length>>1);
 		addr += addr_delta;
 

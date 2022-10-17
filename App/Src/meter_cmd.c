@@ -25,7 +25,7 @@ int meter_cmd_main(int argc, char **args)
 
 	else if(strcmp(action, "sweep_exp")==0)
 	{
-		meter_sweep_exp();
+		//meter_sweep_exp();
 		resolve = 1;
 	}
 	else if(strcmp(action, "calibrate")==0)
