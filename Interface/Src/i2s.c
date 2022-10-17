@@ -452,33 +452,3 @@ void HAL_I2S_MspDeInit(I2S_HandleTypeDef* hi2s)
   }
 
 }
-
-
-
-/*
- * void I2S_Receive(void)
-
-////	int frames_length = 128;
-////	memset(i2s_data, 0, 32 * 256);
-//	u16 data_in[2];
-//	while(1){
-//		HAL_I2S_Receive(&hi2s2, data_in, 2, 100);
-//		frame = ((u32) data_in[0]<<16) | data_in[1];
-//		printf("[%.4x %.4x] %.8x %d\r\n", data_in[0], data_in[1], (unsigned int) frame, (int) frame>>8);
-//
-//	}
-	if(HAL_I2S_Receive_DMA(&hi2s2, (u16 *) i2s_data, 128)==HAL_OK){
-		printf("Receive IT.\r\n");
-	}
-//	for(int i=0;i<128;i+=2)
-//	{
-////		u32 i2s_data_half =i2s_data[i];
-////		frame = (i2s_data_half<<16) | i2s_data[i+1];
-////		printf("0x%.8x %d\r\n", (unsigned int) frame, (int) frame>>8);
-//		//printf("0x%.4x 0x%.4x\r\n", i2s_data[i], i2s_data[i+1]);
-//		printf("%d %d\r\n", (short) i2s_data[i], (short) i2s_data[i+1]);
-//	}
-//	printf("\r\n");
-}
- */
-

@@ -6,7 +6,6 @@ void UI_Init(void)
 {
 	UART_Display_Init();
 	UART_Display_Reset();
-
 }
 
 
@@ -21,20 +20,6 @@ void UI_Test(void)
 
 }
 
-//void UI_draw_global_line(void)
-//{
-//	global_line.type = DISPLAY_U16_REVERSED(0x0002);
-//	global_line.n = DISPLAY_U16_REVERSED(UI_CHART_N);
-//	global_line.color = DISPLAY_U16_REVERSED(UI_CHART_LINE_COLOR);
-//
-//	for(int i=0;i<UI_CHART_N;i++)
-//	{
-//		global_line.points[i].x = DISPLAY_U16_REVERSED(global_line.points[i].x + UI_CHART_START_X + 1);
-//		global_line.points[i].y = DISPLAY_U16_REVERSED(global_line.points[i].y + UI_CHART_START_Y + 1);
-//	}
-//	global_line.end = DISPLAY_U16_REVERSED(0xff00);
-//	UART_Display_Write(0x1000, sizeof(Line), (u8 *) &global_line);
-//}
 
 void UI_SetVarIconPosition(u16 addr, u16 x, u16 y)
 {
@@ -46,7 +31,6 @@ void UI_DrawLine(u16 addr, Line* line)
 {
 	line->type = DISPLAY_U16_REVERSED(0x0002);
 	line->n = DISPLAY_U16_REVERSED(UI_CHART_N);
-//	line->color = DISPLAY_U16_REVERSED(UI_CHART_LINE_COLOR);
 
 	for(int i=0;i<UI_CHART_N;i++)
 	{
