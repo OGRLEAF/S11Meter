@@ -1,6 +1,8 @@
 #include "ui.h"
+#include "stdio.h"
+#include "string.h"
 
-
+u16 ui_current_page_id = 0;
 
 void UI_Init(void)
 {
@@ -46,6 +48,20 @@ void UI_DrawLine(u16 addr, Line* line)
 	}
 }
 
+void UI_GoPage(u16 id)
+{
+	ui_current_page_id = id;
+	UART_Display_SetPic(id);
+}
+
+void UI_SetText(u16 addr, char * text)
+{
+	u16 len = strlen(text);
+	if(len<128) {
+		UART_Display_Write_Text(addr, text, len);
+	}
+}
+
 void UI_Write_DWORD(u16 address, u32 data)
 {
 	u8 *reversed_data = (u8 *) &data;
@@ -57,10 +73,15 @@ u32 UI_Read_DWORD(u16 address)
 {
 	u8 ret[4];
 	u32 ret_v;
-	if(UART_Display_Read(address, sizeof(u32), ret)>0){
+	if(UART_Display_Read(address, sizeof(u32), ret)>=0){
 		ret_v = (ret[0]<<24 | ret[1]<<16 | ret[2]<<8 | ret[3]);
 		return ret_v;
 	}
 	return -1;
 }
 
+void UI_Write_f32(u16 address, float data)
+{
+	u32 *reversed_data = (u32 *) &data;
+	UI_Write_DWORD(address, *reversed_data);
+}

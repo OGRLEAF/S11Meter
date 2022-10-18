@@ -48,6 +48,9 @@ int I2S_Main(int argc, char ** args){
 #ifdef ENABLE_TEST
 #define TEST_LENGTH 256
 #define TEST_DATA_LENGTH TEST_LENGTH<<1U
+#include "si5351.h"
+
+
 int dr_buffer[TEST_LENGTH<<1U];
 int dr_left[TEST_LENGTH];
 int dr_right[TEST_LENGTH];
@@ -57,6 +60,7 @@ void I2S_Receive_test(void){
 	I2S_DFRAME df;
 	int len=0, i=0;
 	I2S_Commit_DMA_Receive(TEST_LENGTH);
+
 	while(I2S_Retrieve_next(&df)){
 		dr_buffer[i<<1] = df.left;
 		dr_buffer[(i<<1) + 1] = df.right;

@@ -38,12 +38,12 @@ void meter_init(void)
 	link0.clkx =SI5351_CLK1;
 	link0.pllx = SI5351_PLLA;
 	link0.freq = METER_STARTUP_FREQ - METER_STARTUP_IF;
-	link0.drv =  SI5351_DRV_6;
+	link0.drv =  SI5351_DRV_8;
 
 	link1.clkx =SI5351_CLK2;
 	link1.pllx = SI5351_PLLB;
 	link1.freq = METER_STARTUP_FREQ;
-	link1.drv =  SI5351_DRV_6;
+	link1.drv =  SI5351_DRV_8;
 
 	Si5351_InitClk(&link0);
 	Si5351_InitClk(&link1);
@@ -57,7 +57,7 @@ void meter_init(void)
 	sweep_setting.start = 1e6;
 	sweep_setting.step = 1e6;
 	sweep_setting.end = 100e6;
-	sweep_setting.center = (sweep_setting.start + sweep_setting.step)>>1;
+	sweep_setting.center = (sweep_setting.start + sweep_setting.end)>>1;
 	sweep_setting.sample_n = 100;
 	sweep_setting.mode = SWEEP;
 	sweep_setting.state = WAITING;
@@ -86,16 +86,10 @@ int meter_sweep_set_sweep(u32 start, u32 step, u32 end)
 	return 0;
 }
 
-int meter_calibrate(void)
-{
-	return 0;
-}
-
-
 int meter_sweep_general(sample_handler handler)
 {
 	u32 start = sweep_setting.start;
-	u32 center = sweep_setting.center;
+	//u32 center = sweep_setting.center;
 	u32 end = sweep_setting.end;
 	if(sweep_setting.state != WAITING) return 0;
 
@@ -103,6 +97,7 @@ int meter_sweep_general(sample_handler handler)
 	u32 step = (end - start)/(sweep_setting.sample_n - 1);
 	SampleData sample_data;
 	u32 *freq = &sample_data.freq;
+	if(step == 0) return 0;
 
 	double * reflect_r = &sample_data.reflect.real;//ret_data_num + 0;
 	double * reflect_i = &sample_data.reflect.imag;
@@ -135,10 +130,10 @@ int meter_sweep_general(sample_handler handler)
 	return 1;
 }
 
-SampleData meter_single_point(void)
+SampleData meter_single_point(u32 freq)
 {
 	SampleData sample_data;
-	sample_data.freq = sweep_setting.center;
+	sample_data.freq = freq;
 
 	meter_prepare_freq(sample_data.freq);
 	meter_apply_freq();
@@ -343,9 +338,31 @@ void meter_calibrate_value(SampleData * sample_data_p)
 	cali_value.real = v1->real*(1-offset) + v2->real*offset;
 	cali_value.imag = v1->imag*(1-offset) + v2->imag*offset;
 	complex_div(&sample_data_p->reflect, &sample_data_p->incidence, &temp);
+	sample_data_p->_raw = temp;
 	complex_mul(&temp, &cali_value, &temp);
 	sample_data_p->gamma = temp;
 }
+
+
+void meter_calibrate(void)
+{
+	u32 start = 1e6;
+	u32 step = 1e6;
+	u32 stop = start + (MAX_CALIBRATE_VALUE - 1) * step;
+	ComplexData * sample_data = calibrate_value;
+	ComplexData temp1 = {1, 0}, temp2;
+	temp1.real = 1; temp1.imag = 0;
+	printf("Calibrating...");
+	for(;start<=stop;start+=step)
+	{
+		temp2 = meter_single_point(start)._raw;
+		complex_div(&temp1, &temp2, &temp2);
+		*sample_data = temp2;
+		sample_data += 1;
+		printf("%ld -> "FORMAT_COMPLEX"\r\n", start, FORMAT_COMPLEX_VALUES(temp2));
+	}
+}
+
 
 void meter_print_value(SampleData *data)
 {

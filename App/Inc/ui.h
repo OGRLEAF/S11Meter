@@ -11,6 +11,9 @@
 
 #define UI_CHART_N 100
 
+#define UI_PAGE_SETTING 0
+#define UI_PAGE_MEASURE 4
+
 #ifdef _UI_LIB
 #else
 #define _UI_LIB
@@ -40,6 +43,11 @@ void UI_Test(void);
 void UI_draw_global_line(void);
 void UI_SetVarIconPosition(u16 addr, u16 x, u16 y);
 void UI_DrawLine(u16 addr, Line* line);
-u32 UI_Read_DWORD(u16 address);
+u32 UART_Display(u16 address);
+
+void UI_GoPage(u16 id);
+void UI_SetText(u16 addr, char * text);
 void UI_Write_DWORD(u16 address, u32 data);
+u32 UI_Read_DWORD(u16 address);
+void UI_Write_f32(u16 address, float data);
 #endif

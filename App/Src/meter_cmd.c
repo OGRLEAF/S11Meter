@@ -30,7 +30,9 @@ int meter_cmd_main(int argc, char **args)
 	}
 	else if(strcmp(action, "calibrate")==0)
 	{
-
+		meter_calibrate();
+		resolve = 1;
+		return 0;
 	}
 	else if(strcmp(action, "test")==0)
 	{

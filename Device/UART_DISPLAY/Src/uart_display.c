@@ -12,9 +12,10 @@ UARTDisplayCmd display_cmd = {{{0x5a, 0xa5}}};
 
 UARTDisplayTouchMap *touch_map[DISPLAY_DEFINED_KEYS];
 
+UARTDisplaySysConfig display_sys_config;
+
 u8 display_ret_buffer[9];
 u8 display_requested = 0;
-
 
 void UART_Display_Init(void)
 {
@@ -30,7 +31,6 @@ void UART_Display_Init(void)
 u16 touch_map_index = 0;
 void UART_Display_SetTouchCallback(UARTDisplayTouchMap *touch)
 {
-
 	if(touch_map_index<DISPLAY_DEFINED_KEYS)
 	{
 		touch_map[touch_map_index] = touch;
@@ -73,7 +73,6 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 	UARTDisplayReturn ret;
 	u8 * ret_buffer = (u8 *) &ret;
 	ret_buffer[0] = display_ret_buffer[0];
-
 	// Retrieve remaining header
 	HAL_StatusTypeDef hal_uart_ret = HAL_UART_Receive(display_uart, ret_buffer + 1, sizeof(UARTDisplayCmdHeader) -1, 1000);
 	if(hal_uart_ret!=HAL_OK) return;
@@ -88,12 +87,17 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 	if(hal_uart_ret==HAL_OK){
 
 	}
+
+	UART_Display_DisableVarAutoUpload();
+
 	if(display_requested == 0) // Unexpected transmit, may be the touch data auto upload
 	{
 		UART_Display_HandleTouch(&ret);
 	}
 	display_requested = 0;
 	UART_Display_Receive_IT(huart);
+
+	UART_Display_EnableVarAutoUpload();
 	return;
 }
 
@@ -102,22 +106,120 @@ void UART_Display_Read_Callback(UART_HandleTypeDef * huart)
 void UART_Display_Reset(void)
 {
 	u8 reset_cmd[] = {0x55, 0xaa, 0x5a, 0xa5};
-	u8 read_buffer[4];
-	u8 attempt = 10;
+
 	DISPLAY_StatusTypeDef ret;
 	if((ret = UART_Display_Write(DISPLAY_ADDR_RESET, 4, reset_cmd))!=DISPLAY_OK){
 		printf("UART Display timeout (code=%d)\r\n", ret);
 		return;
 	}
 	UART_Display_Receive();
-	while((attempt--)>0) {
-		delay_ms(100);
-		if(UART_Display_Read(DISPLAY_ADDR_CONFIG, 2, read_buffer)>=0){;
-			printf("Read display configuration: 0x%08x\r\n", * (unsigned int *)read_buffer);
-			break;
-		}
-	}
+	delay_ms(1000);
+	UART_Display_ReadConfig(&display_sys_config);
+
+//	display_sys_config.orient = DISPLAY_ORIENT_180;
+	display_sys_config.touch_sound = 0;
+	UART_Display_WriteConfig(&display_sys_config);
 	UART_Display_Receive_IT(display_uart);
+}
+
+
+void UART_Display_DisableVarAutoUpload(void)
+{
+	display_sys_config.var_auto_upload = 0;
+	UART_Display_WriteConfig(&display_sys_config);
+}
+
+void UART_Display_EnableVarAutoUpload(void)
+{
+	display_sys_config.var_auto_upload = 1;
+	UART_Display_WriteConfig(&display_sys_config);
+}
+
+void UART_Display_ReadConfig(UARTDisplaySysConfig * sys_config)
+{
+	u32 config_dword;
+	u8 * config = (u8 *) &config_dword;
+	config_dword = UART_Display_Read_DWORD(DISPLAY_ADDR_SYSCONFIG);
+	printf("config=%x\r\n", *config);
+	sys_config->crc = (*config) >> 7;
+	sys_config->load_22 = ((*config) >> 5) & 0b1;
+	sys_config->var_auto_upload = ((*config) >> 4) & 0b1;
+	sys_config->touch_sound = ((*config) >> 3) & 0b1;
+	sys_config->backlight = ((*config) >> 2) & 0b1;
+	sys_config->orient = (*config) & 0b11;
+
+	printf("crc=%d, load_22=%d, var_auto_upload=%d, touch_sound=%d, backlight=%d, orient=%d\r\n",
+			sys_config->crc,
+			sys_config->load_22,
+			sys_config->var_auto_upload,
+			sys_config->touch_sound,
+			sys_config->backlight,
+			sys_config->orient);
+}
+
+void UART_Display_WriteConfig(UARTDisplaySysConfig * sys_config)
+{
+	u32 config_dword = 0;
+	config_dword |= sys_config->crc;
+	config_dword <<= 2;
+	config_dword |= sys_config->load_22;
+	config_dword <<= 1;
+	config_dword |= sys_config->var_auto_upload;
+	config_dword <<= 1;
+	config_dword |= sys_config->touch_sound;
+	config_dword <<= 1;
+	config_dword |= sys_config->backlight;
+	config_dword <<= 2;
+	config_dword |= sys_config->orient;
+	config_dword |= 0x5a000000;
+	UART_Display_Write_DWORD(DISPLAY_ADDR_SYSCONFIG, config_dword);
+}
+
+
+void UART_Display_SetPic(u16 pic_id)
+{
+	UART_Display_Write_DWORD(DISPLAY_ADDR_PICSET, pic_id | 0x5a010000);
+}
+
+void UART_Display_Write_DWORD(u16 address, u32 data)
+{
+	u8 *reversed_data = (u8 *) &data;
+	data = reversed_data[0]<<24 | reversed_data[1]<<16 | reversed_data[2]<<8 | reversed_data[3];
+	UART_Display_Write(address, sizeof(u32), (u8 *) &data);
+}
+
+u32 UART_Display_Read_DWORD(u16 address)
+{
+	u8 ret[4];
+	u32 ret_v;
+	if(UART_Display_Read(address, sizeof(u32), ret)>=0){
+		ret_v = (ret[0]<<24 | ret[1]<<16 | ret[2]<<8 | ret[3]);
+		return ret_v;
+	}
+	return -1;
+}
+
+void UART_Display_Write_WORD(u16 address, u16 data)
+{
+	data = DISPLAY_U16_REVERSED(data);
+	UART_Display_Write(address, sizeof(u16), (u8 *) &data);
+}
+
+void UART_Display_Write_Text(u16 address, char * text, u16 length)
+{
+
+//	printf("text=%s, len=%d, address=%x", text, length, address);
+    if(length%2)
+    {
+    	u8 terminate[] = {0x30, 0xff, 0xff, text[length-1]};
+    	UART_Display_Write(address, length, (u8 *) text);
+    	UART_Display_Write_DWORD(address + (length>>1), *((u32 *) terminate));
+    }
+    else
+    {
+    	UART_Display_Write(address, length, (u8 *) text);
+    	UART_Display_Write_WORD(address + (length>>1), 0xffff);
+    }
 }
 
 
@@ -152,6 +254,7 @@ DISPLAY_StatusTypeDef UART_Display_Receive(void)
 			ret = HAL_UART_Receive(display_uart, display_cmd.data, ret_length, DISPLAY_UART_TIMEOUT);
 
 	}
+	//printf("[UART_Display_Receive]RET=%d\r\n", ret);
 	if(ret==HAL_ERROR) 		return DISPLAY_ERROR;
 	if(ret==HAL_TIMEOUT) 	return DISPLAY_TIMEOUT;
 	if(ret==HAL_BUSY)		return DISPLAY_INTERFACE_BUSY;
@@ -199,8 +302,9 @@ short UART_Display_Read(u16 addr, u8 length, u8 *data)
 	HAL_UART_AbortReceive(display_uart);
 	if(length > 0x7c) return 0;
 	UART_Display_SendCmd(addr, DISPLAY_READ_CMD, 1, &length);
-	if(UART_Display_Receive()){
+	if(UART_Display_Receive()==DISPLAY_OK){
 		u8 read_length = display_cmd.data[0];
+//		printf("[UART_Display_Read]Read length=%d\r\n", read_length);
 		if(read_length>0) {
 			memcpy(data, display_cmd.data + 1, read_length*2);
 		}

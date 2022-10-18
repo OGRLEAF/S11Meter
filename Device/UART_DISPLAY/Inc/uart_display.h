@@ -3,7 +3,8 @@
 #include <string.h>
 
 #define DISPLAY_ADDR_RESET 0x04
-#define DISPLAY_ADDR_CONFIG 0x80
+#define DISPLAY_ADDR_SYSCONFIG 0x80
+#define DISPLAY_ADDR_PICSET	0x84
 #define DISPLAY_WRITE_CMD 0x82
 #define DISPLAY_READ_CMD 0x83
 #define DISPLAY_MAX_DATA_LENGTH 249
@@ -14,8 +15,6 @@
 #define DISPLAY_U16_REVERSED(x) (u16)((x)>>8 | (x) << 8)
 
 #define DISPLAY_UART_TIMEOUT 1000
-
-
 
 typedef enum
 {
@@ -29,8 +28,24 @@ typedef enum
   DISPLAY_WRITE_OK,
 } DISPLAY_StatusTypeDef;
 
-
 typedef enum _data_type_enum {DATA_CHAR=1, DATA_WORD=2, DATA_DWORD=4} DataType;
+
+
+#define DISPLAY_ORIENT_0	0b00
+#define DISPLAY_ORIENT_90	0b01
+#define DISPLAY_ORIENT_180	0b10
+#define DISPLAY_ORIENT_270	0b11
+
+#define DISPLAY_CONFIG_CRC   0b0
+
+typedef struct _display_system_config_struct {
+	u8 crc;
+	u8 load_22;
+	u8 var_auto_upload;
+	u8 touch_sound;
+	u8 backlight;
+	u8 orient;
+} UARTDisplaySysConfig;
 
 typedef struct _display_cmd_header_struct {
 	u8 header[2];
@@ -46,7 +61,6 @@ typedef struct _display_touch_struct {
 	u16 address;
 	u8 data_size;
 } UARTDisplayTouchReturn;
-
 //typedef UARTDisplayReturn UARTDisplayTouchReturn;
 
 typedef struct _display_write_cmd_struct {
@@ -75,6 +89,16 @@ typedef struct _display_touch_map_struct {
 
 void UART_Display_Init();
 void UART_Display_Reset();
+void UART_Display_EnableVarAutoUpload(void);
+void UART_Display_DisableVarAutoUpload(void);
+void UART_Display_ReadConfig(UARTDisplaySysConfig * sys_config);
+void UART_Display_WriteConfig(UARTDisplaySysConfig * sys_config);
+
+void UART_Display_SetPic(u16 pic_id);
+void UART_Display_Write_DWORD(u16 address, u32 data);
+u32 UART_Display_Read_DWORD(u16 address);
+void UART_Display_Write_Text(u16 address, char * text, u16 length);
+
 u8 UART_Display_SendCmd(u16 addr, u8 opt, u8 length, u8 * data);
 u8 UART_Display_Receive(void);
 u8 UART_Display_Write(u16 addr, u16 length, u8 *data);
