@@ -80,6 +80,11 @@ u32 UI_Read_DWORD(u16 address)
 	return -1;
 }
 
+void UI_Write_WORD(u16 address, u16 data)
+{
+	UART_Display_Write_WORD(address, data);
+}
+
 void UI_Write_f32(u16 address, float data)
 {
 	u32 *reversed_data = (u32 *) &data;

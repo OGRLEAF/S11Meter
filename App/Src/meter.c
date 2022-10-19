@@ -54,9 +54,9 @@ void meter_init(void)
 	Si5351_EnableClk(link0);
 	Si5351_EnableClk(link1);
 
-	sweep_setting.start = 1e6;
-	sweep_setting.step = 1e6;
-	sweep_setting.end = 100e6;
+	sweep_setting.start = 9e3;
+	sweep_setting.step = 9e3;
+	sweep_setting.end = 1809e3;
 	sweep_setting.center = (sweep_setting.start + sweep_setting.end)>>1;
 	sweep_setting.sample_n = 100;
 	sweep_setting.mode = SWEEP;
@@ -352,14 +352,12 @@ void meter_calibrate(void)
 	ComplexData * sample_data = calibrate_value;
 	ComplexData temp1 = {1, 0}, temp2;
 	temp1.real = 1; temp1.imag = 0;
-	printf("Calibrating...");
 	for(;start<=stop;start+=step)
 	{
 		temp2 = meter_single_point(start)._raw;
 		complex_div(&temp1, &temp2, &temp2);
 		*sample_data = temp2;
 		sample_data += 1;
-		printf("%ld -> "FORMAT_COMPLEX"\r\n", start, FORMAT_COMPLEX_VALUES(temp2));
 	}
 }
 

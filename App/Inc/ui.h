@@ -1,6 +1,6 @@
 #include "uart_display.h"
 
-#define UI_CHART_START_X 60
+#define UI_CHART_START_X 30
 #define UI_CHART_START_Y 30
 #define UI_CHART_WIDTH 440
 #define UI_CHART_HEIGHT 440
@@ -49,5 +49,6 @@ void UI_GoPage(u16 id);
 void UI_SetText(u16 addr, char * text);
 void UI_Write_DWORD(u16 address, u32 data);
 u32 UI_Read_DWORD(u16 address);
+void UI_Write_WORD(u16 address, u16 data);
 void UI_Write_f32(u16 address, float data);
 #endif

@@ -97,11 +97,15 @@ void UART_Display_WriteConfig(UARTDisplaySysConfig * sys_config);
 void UART_Display_SetPic(u16 pic_id);
 void UART_Display_Write_DWORD(u16 address, u32 data);
 u32 UART_Display_Read_DWORD(u16 address);
+void UART_Display_Write_WORD(u16 address, u16 data);
+
 void UART_Display_Write_Text(u16 address, char * text, u16 length);
 
 u8 UART_Display_SendCmd(u16 addr, u8 opt, u8 length, u8 * data);
 u8 UART_Display_Receive(void);
 u8 UART_Display_Write(u16 addr, u16 length, u8 *data);
+
+
 short UART_Display_Read(u16 addr, u8 length, u8 *data);
 void UART_Display_SetTouchCallback(UARTDisplayTouchMap *touch);
 // TODO
