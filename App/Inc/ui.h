@@ -49,6 +49,9 @@ void UI_GoPage(u16 id);
 void UI_SetText(u16 addr, char * text);
 void UI_Write_DWORD(u16 address, u32 data);
 u32 UI_Read_DWORD(u16 address);
+
+u16 UI_Read_WORD(u16 address);
 void UI_Write_WORD(u16 address, u16 data);
+
 void UI_Write_f32(u16 address, float data);
 #endif

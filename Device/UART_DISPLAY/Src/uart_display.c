@@ -205,6 +205,18 @@ void UART_Display_Write_WORD(u16 address, u16 data)
 	UART_Display_Write(address, sizeof(u16), (u8 *) &data);
 }
 
+
+u16 UART_Display_Read_WORD(u16 address)
+{
+	u8 ret[2];
+	u16 ret_v;
+	if(UART_Display_Read(address, sizeof(u16), ret)>=0){
+		ret_v = (ret[0]<<8 | ret[1]);
+		return ret_v;
+	}
+	return -1;
+}
+
 void UART_Display_Write_Text(u16 address, char * text, u16 length)
 {
 

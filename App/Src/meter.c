@@ -56,8 +56,8 @@ void meter_init(void)
 
 	sweep_setting.start = 9e3;
 	sweep_setting.step = 9e3;
-	sweep_setting.end = 1809e3;
-	sweep_setting.center = (sweep_setting.start + sweep_setting.end)>>1;
+	sweep_setting.end = 900e3;
+	sweep_setting.center = sweep_setting.start; //(sweep_setting.start + sweep_setting.end)>>1;
 	sweep_setting.sample_n = 100;
 	sweep_setting.mode = SWEEP;
 	sweep_setting.state = WAITING;
@@ -90,11 +90,12 @@ int meter_sweep_general(sample_handler handler)
 {
 	u32 start = sweep_setting.start;
 	//u32 center = sweep_setting.center;
-	u32 end = sweep_setting.end;
+
 	if(sweep_setting.state != WAITING) return 0;
 
 	sweep_setting.state = RUNNING;
-	u32 step = (end - start)/(sweep_setting.sample_n - 1);
+	u32 step = sweep_setting.step; //(end - start)/(sweep_setting.sample_n - 1);
+	u32 end = step * (sweep_setting.sample_n );
 	SampleData sample_data;
 	u32 *freq = &sample_data.freq;
 	if(step == 0) return 0;
@@ -330,7 +331,7 @@ void meter_calibrate_value(SampleData * sample_data_p)
 {
 	ComplexData temp;
 	ComplexData cali_value;
-	float index = sample_data_p->freq / 1.0e6;
+	float index = sample_data_p->freq / sweep_setting.step;
 	ComplexData * v1 = calibrate_value + ((int) index);
 	ComplexData * v2 = v1 + 1;
 	float offset = index - ((int) index) ;
@@ -346,19 +347,23 @@ void meter_calibrate_value(SampleData * sample_data_p)
 
 void meter_calibrate(void)
 {
-	u32 start = 1e6;
-	u32 step = 1e6;
-	u32 stop = start + (MAX_CALIBRATE_VALUE - 1) * step;
+	u32 start = sweep_setting.start;
+	u32 step = sweep_setting.step;
+	u32 stop = start + (sweep_setting.sample_n - 1) * step;
+	printf("Calibrate from %u to %u at step %u..", start, stop, step);
 	ComplexData * sample_data = calibrate_value;
 	ComplexData temp1 = {1, 0}, temp2;
 	temp1.real = 1; temp1.imag = 0;
+	int i=0;
 	for(;start<=stop;start+=step)
 	{
+		i ++;
 		temp2 = meter_single_point(start)._raw;
 		complex_div(&temp1, &temp2, &temp2);
 		*sample_data = temp2;
 		sample_data += 1;
 	}
+	printf("done (%d points)\r\n", i);
 }
 
 

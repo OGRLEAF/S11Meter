@@ -9,7 +9,7 @@
 #define DISPLAY_READ_CMD 0x83
 #define DISPLAY_MAX_DATA_LENGTH 249
 
-#define DISPLAY_DEFINED_KEYS 5
+#define DISPLAY_DEFINED_KEYS 6
 #define DISPLAY_MAX_KEY_VALUE (DISPLAY_DEFINED_KEYS-1)
 
 #define DISPLAY_U16_REVERSED(x) (u16)((x)>>8 | (x) << 8)
@@ -98,6 +98,7 @@ void UART_Display_SetPic(u16 pic_id);
 void UART_Display_Write_DWORD(u16 address, u32 data);
 u32 UART_Display_Read_DWORD(u16 address);
 void UART_Display_Write_WORD(u16 address, u16 data);
+u16 UART_Display_Read_WORD(u16 address);
 
 void UART_Display_Write_Text(u16 address, char * text, u16 length);
 

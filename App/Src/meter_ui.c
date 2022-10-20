@@ -9,7 +9,7 @@ extern SweepSetting sweep_setting;
 SampleData history_value[METER_MAX_SAMPLE_N];
 
 UARTDisplayTouchMap single_btn_touch;
-UARTDisplayTouchMap start_freq_update, center_freq_update, end_freq_update, drag_adj_update;
+UARTDisplayTouchMap start_freq_update, center_freq_update, step_freq_update, end_freq_update, drag_adj_update;
 Line global_line;
 Line amplitude_line;
 u16 key_value = 0xffff;
@@ -56,11 +56,17 @@ void Meter_UI_Init(void)
 	start_freq_update.var_p = &ui_sweep_setting.start;
 	UART_Display_SetTouchCallback(&start_freq_update);
 
-	center_freq_update.address = METER_UI_FREQ_CENTER_ADDR;
+	center_freq_update.address = METER_UI_TARGET_ADDR;
 	center_freq_update.callback = Meter_UI_onCenterFreqChange;
 	center_freq_update.data_type = DATA_DWORD;
 	center_freq_update.var_p = &ui_sweep_setting.center;
 	UART_Display_SetTouchCallback(&center_freq_update);
+
+	step_freq_update.address = METER_UI_FREQ_STEP_ADDR;
+	step_freq_update.callback = Meter_UI_onFreqChange;
+	step_freq_update.data_type = DATA_DWORD;
+	step_freq_update.var_p = &ui_sweep_setting.step;
+	UART_Display_SetTouchCallback(&step_freq_update);
 
 	end_freq_update.address = METER_UI_FREQ_END_ADDR;
 	end_freq_update.callback = Meter_UI_onFreqChange;
@@ -79,7 +85,7 @@ void Meter_UI_Init(void)
 
 	Meter_UI_UpdateUIFrequencyVar();
 	UI_Write_DWORD(METER_UI_CUROSR_FREQ_ADDR, ui_sweep_setting.start);
-	UI_Write_WORD(METER_UI_UNIT_ADDR, METER_UI_UNIT_KHZ);
+	Meter_UI_SetUnit(METER_UI_UNIT_KHZ);
 }
 
 
@@ -97,30 +103,56 @@ void Meter_UI_SetUnit(u8 unit)
 	default:
 		return;
 	}
+	ui_sweep_setting.start = ui_sweep_setting.start / ui_unit_factor;
+	ui_sweep_setting.end = ui_sweep_setting.end / ui_unit_factor;
+	ui_sweep_setting.center = ui_sweep_setting.center / ui_unit_factor;
+	ui_sweep_setting.step = ui_sweep_setting.step / ui_unit_factor;
+
 	UI_Write_WORD(METER_UI_UNIT_ADDR, unit);
 }
 
 void Meter_UI_onFreqChange(UARTDisplayReturn * touch_ret)
 {
+	int start;
+	//printf("freq change addr=%.4x\r\n", touch_ret->header.address);
+	switch(touch_ret->header.address){
+	case METER_UI_FREQ_START_ADDR:
+		ui_sweep_setting.end = ui_sweep_setting.start + ui_sweep_setting.step * ui_sweep_setting.sample_n;
+		Meter_UI_UpdateSweepSetting();
+		break;
+	case METER_UI_FREQ_STEP_ADDR:
+		ui_sweep_setting.end = ui_sweep_setting.start + ui_sweep_setting.step * ui_sweep_setting.sample_n;
+		Meter_UI_UpdateSweepSetting();
+		break;
+	case METER_UI_FREQ_END_ADDR:
+		start = ui_sweep_setting.end - ui_sweep_setting.step * ui_sweep_setting.sample_n;
+		if(start > 0) {
+			ui_sweep_setting.start = start;
+			Meter_UI_UpdateSweepSetting();
+		} else {
+			ui_sweep_setting = sweep_setting;
+		}
+		break;
+	}
 
-	if(ui_sweep_setting.start < ui_sweep_setting.end)
-	{
-		ui_sweep_setting.center = (ui_sweep_setting.start + ui_sweep_setting.end)>>1;
-		ui_sweep_setting.mode = SWEEP;
-		Meter_UI_UpdateSweepSetting();
-		UI_SetText(METER_UI_MSG_ADDR, "Set OK");
-	}
-	else if(ui_sweep_setting.start == ui_sweep_setting.end)
-	{
-		ui_sweep_setting.center = ui_sweep_setting.start;
-		ui_sweep_setting.mode = SINGLE;
-		Meter_UI_UpdateSweepSetting();
-		UI_SetText(METER_UI_MSG_ADDR, "Set OK");
-	}
-	else
-	{
-		UI_SetText(METER_UI_MSG_ADDR, "Invalid setting");
-	}
+//	if(ui_sweep_setting.start < ui_sweep_setting.end)
+//	{
+//		ui_sweep_setting.center = (ui_sweep_setting.start + ui_sweep_setting.end)>>1;
+//		ui_sweep_setting.mode = SWEEP;
+//		Meter_UI_UpdateSweepSetting();
+//		UI_SetText(METER_UI_MSG_ADDR, "Set OK");
+//	}
+//	else if(ui_sweep_setting.start == ui_sweep_setting.end)
+//	{
+//		ui_sweep_setting.center = ui_sweep_setting.start;
+//		ui_sweep_setting.mode = SINGLE;
+//		Meter_UI_UpdateSweepSetting();
+//		UI_SetText(METER_UI_MSG_ADDR, "Set OK");
+//	}
+//	else
+//	{
+//		UI_SetText(METER_UI_MSG_ADDR, "Invalid setting");
+//	}
 	Meter_UI_UpdateUIFrequencyVar();
 }
 
@@ -130,33 +162,43 @@ void Meter_UI_UpdateSweepSetting(void)
 	sweep_setting.start = ui_sweep_setting.start * ui_unit_factor;
 	sweep_setting.center = ui_sweep_setting.center * ui_unit_factor;
 	sweep_setting.end = ui_sweep_setting.end * ui_unit_factor;
+	sweep_setting.step = ui_sweep_setting.step * ui_unit_factor;
 
 }
 
 
 void Meter_UI_SetCenterFreq(u32 freq, u8 lock)
 {
-	if(freq > ui_sweep_setting.start)
-	{
+	printf("%d %d %d\r\n", freq, ui_sweep_setting.start, ui_sweep_setting.end);
+	if((freq >= ui_sweep_setting.start) && (freq <= ui_sweep_setting.end)) {
 		ui_sweep_setting.center = freq;
-		ui_sweep_setting.end = ui_sweep_setting.center + (ui_sweep_setting.center - ui_sweep_setting.start);
-		ui_sweep_setting.mode = SWEEP;
 		Meter_UI_UpdateSweepSetting();
-		UI_SetText(METER_UI_MSG_ADDR, "Set OK (SWEEP MODE)");
-	}
-	else if(freq == ui_sweep_setting.start)
-	{
-		ui_sweep_setting.center = freq;
-		ui_sweep_setting.start = ui_sweep_setting.end = ui_sweep_setting.center;
-		ui_sweep_setting.mode = SINGLE;
-		Meter_UI_UpdateSweepSetting();
-		UI_SetText(METER_UI_MSG_ADDR, "Set OK (SINGLE MODE)");
-	}
-	else
-	{
-		UI_SetText(METER_UI_MSG_ADDR, "Invalid setting");
+		UI_SetText(METER_UI_MSG_ADDR, "Target selected.");
+	} else {
+		UI_SetText(METER_UI_MSG_ADDR, "Invalid parameters.");
 	}
 	Meter_UI_UpdateUIFrequencyVar();
+//	if(freq > ui_sweep_setting.start)
+//	{
+//		ui_sweep_setting.center = freq;
+//		ui_sweep_setting.end = freq + ui_sweep_setting.step * (ui_sweep_setting.sample_n - 1); //ui_sweep_setting.center + (ui_sweep_setting.center - ui_sweep_setting.start);
+//		ui_sweep_setting.mode = SWEEP;
+//		Meter_UI_UpdateSweepSetting();
+//		UI_SetText(METER_UI_MSG_ADDR, "Set OK (SWEEP MODE)");
+//	}
+//	else if(freq == ui_sweep_setting.start)
+//	{
+//		ui_sweep_setting.center = freq;
+//		ui_sweep_setting.start = ui_sweep_setting.end = ui_sweep_setting.center;
+//		ui_sweep_setting.mode = SINGLE;
+//		Meter_UI_UpdateSweepSetting();
+//		UI_SetText(METER_UI_MSG_ADDR, "Set OK (SINGLE MODE)");
+//	}
+//	else
+//	{
+//		UI_SetText(METER_UI_MSG_ADDR, "Invalid setting");
+//	}
+
 }
 
 void Meter_UI_onCenterFreqChange(UARTDisplayReturn * touch_ret)
@@ -168,22 +210,26 @@ void Meter_UI_onCenterFreqChange(UARTDisplayReturn * touch_ret)
 void Meter_UI_UpdateUIFrequencyVar(void)
 {
 	UI_Write_DWORD(METER_UI_FREQ_START_ADDR, sweep_setting.start/ui_unit_factor);
-	UI_Write_DWORD(METER_UI_FREQ_CENTER_ADDR, sweep_setting.center/ui_unit_factor);
+	// UI_Write_DWORD(METER_UI_FREQ_CENTER_ADDR, sweep_setting.center/ui_unit_factor);
+
+	UI_Write_DWORD(METER_UI_FREQ_STEP_ADDR, sweep_setting.step/ui_unit_factor);
+	UI_Write_DWORD(METER_UI_TARGET_ADDR, sweep_setting.center/ui_unit_factor);
+
 	UI_Write_DWORD(METER_UI_FREQ_END_ADDR, sweep_setting.end/ui_unit_factor);
 }
 
 void Meter_UI_onKeysTouched(UARTDisplayReturn * touch_ret)
 {
 	if(key_value==METER_UI_KEY_RUN_SWEEP) {
-		switch(sweep_setting.mode) {
-		case SWEEP:
-			UI_SetText(METER_UI_MSG_ADDR, "Running");
+		switch(UI_Read_WORD(METER_UI_IFSWEEP_ADDR)) {
+		case METER_UI_DOSWEEP:
+			UI_SetText(METER_UI_MSG_ADDR, "Running sweep");
 			Meter_UI_RunSweep();
-			UI_SetText(METER_UI_MSG_ADDR, "Done");
-			break;
-		case SINGLE:
-			UI_SetText(METER_UI_MSG_ADDR, "Single");
+			// pass through
+		case METER_UI_NOSWEEP:
+			UI_SetText(METER_UI_MSG_ADDR, "Measuring target.");
 			Meter_UI_RunSingle();
+			UI_SetText(METER_UI_MSG_ADDR, "Done");
 			break;
 		}
 
@@ -269,6 +315,7 @@ int Meter_UI_RunSweep(void)
 int Meter_UI_RunSingle(void)
 {
 	SampleData sample_data = meter_single_point(sweep_setting.center);
+//	printf("Single point=%d\r\n", sweep_setting.center);
 	Point point = Meter_UI_PositionMap(&sample_data.gamma);
 	meter_print_value(&sample_data);
 	UI_SetVarIconPosition(0x5000, point.x - 8, point.y - 8);
@@ -286,11 +333,12 @@ void Meter_UI_CaculateParams(SampleData * sample_data)
 	double amp = sqrt(gamma->real*gamma->real + gamma->imag*gamma->imag);
 	double vswr = (1 + amp) / (1 - amp);
 	double rl = -20 * log10(amp);
-	double deg = 360.0 * atan(gamma->real/gamma->imag) / PI;
+	double deg = 360.0 * atan2(gamma->imag, gamma->real) / (2*PI);
 
-	if(gamma->imag < 1e-3) {
-		deg = 0;
-	}
+//	if(gamma->imag < 1e-2) {
+//		if(gamma->imag *gamma->real >0 ) deg = 0;
+////		else deg = 180;
+//	}
 //	if(deg<0) {
 //		deg = 180 - deg;
 //	}
@@ -303,7 +351,7 @@ void Meter_UI_CaculateParams(SampleData * sample_data)
 	vswr = (vswr>9999.0)?9999.99:vswr;
 	vswr = (vswr<-9999.0)?-9999.99:vswr;
 
-	UI_Write_DWORD(METER_UI_CUROSR_FREQ_ADDR, sample_data->freq/1000);
+	UI_Write_DWORD(METER_UI_CUROSR_FREQ_ADDR, sample_data->freq/ui_unit_factor);
 	UI_Write_f32(METER_UI_ZREAL_ADDR, z.real);
 	UI_Write_f32(METER_UI_ZIMAG_ADDR, z.imag);
 	UI_Write_f32(METER_UI_GREAL_ADDR, gamma->real);
