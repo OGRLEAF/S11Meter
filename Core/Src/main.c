@@ -22,6 +22,7 @@
 #include "stdio.h"
 #include "uart.h"
 #include "led.h"
+#include "24c02.h"
 #include "timer.h"
 #include "meter.h"
 #include "meter_ui.h"
@@ -96,6 +97,7 @@ int main(void)
   /* Initialize all configured peripherals */
   TIM4_Init(9000, 8000);
   MX_DMA_Init();
+  IIC_Init(); // initialize IIC
   LED_Init();
   LED_ON;
 
@@ -103,15 +105,21 @@ int main(void)
   USART1_UART_Init();
 
   delay_init(72);
-  Set_UART_Redirection_Port(&huart1);
-  cmd_init(&huart1);
-  cmd_enable_dma_write(&hdma_usart1_tx);
-  meter_init();
-  Meter_UI_Init();
-  meter_cmd_init();
-  LED_OFF;
-  receive_cmd_dma();
 
+  Set_UART_Redirection_Port(&huart1);
+
+  MT24C02_Init();
+
+//  cmd_init(&huart1);
+//  cmd_enable_dma_write(&hdma_usart1_tx);
+//  meter_init();
+//  Meter_UI_Init();
+//  meter_cmd_init();
+//  LED_OFF;
+//  receive_cmd_dma();
+//
+//  Meter_UI_RunSweep();
+//  Meter_UI_RunSingle();
   while(1){
 
   }

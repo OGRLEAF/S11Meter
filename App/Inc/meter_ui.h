@@ -45,3 +45,4 @@ void Meter_UI_Init(void);
 int Meter_UI_RunSingle(void);
 void Meter_UI_UpdateSweepSetting(void);
 void Meter_UI_SetUnit(u8 unit);
+int Meter_UI_RunSweep(void);

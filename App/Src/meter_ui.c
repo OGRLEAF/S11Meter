@@ -28,7 +28,7 @@ void Meter_UI_onKeysTouched(UARTDisplayReturn * touch_ret);
 void Meter_UI_onCursorUpdated(UARTDisplayReturn * touch_ret);
 
 
-int Meter_UI_RunSweep(void);
+
 void Meter_UI_CaculateParams(SampleData * sample_data);
 
 void Meter_UI_Init(void)

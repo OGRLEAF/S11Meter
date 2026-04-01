@@ -53,7 +53,7 @@ typedef u8(*sample_handler)(SampleData *) ;
 #define METER_STARTUP_FREQ 1e6
 #define METER_STARTUP_IF 2000
 #define METER_MAX_SAMPLE_N 100
-#define MAX_CALIBRATE_VALUE 280
+#define MAX_CALIBRATE_VALUE 100
 void meter_init(void);
 void meter_meter(u32 freq);
 
